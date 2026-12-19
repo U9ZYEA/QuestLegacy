@@ -143,6 +143,20 @@ def build_parser() -> argparse.ArgumentParser:
     compat_parser.add_argument("--output", "-o", metavar="PATH")
     compat_parser.set_defaults(func=commands.cmd_compatibility)
 
+    fit_parser = subparsers.add_parser(
+        "quest1-fit",
+        help="triage a supplied APK against static Quest 1 gates and server surface",
+    )
+    fit_parser.add_argument("apk", metavar="APK")
+    fit_parser.add_argument(
+        "--sdk-version",
+        metavar="VERSION",
+        help="SDK version from build metadata; never inferred from symbols",
+    )
+    fit_parser.add_argument("--format", choices=["md", "json"], default=None)
+    fit_parser.add_argument("--output", "-o", metavar="PATH")
+    fit_parser.set_defaults(func=commands.cmd_quest1_fit)
+
     schemas_parser = subparsers.add_parser(
         "protocol-schemas", help="show the documented protocol schema catalog"
     )

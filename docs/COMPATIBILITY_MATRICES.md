@@ -193,6 +193,9 @@ JSON output has `schema_version: "1"`, `firmware_matrix`, and
 `Firmware × application × layer matrix`, and `Diagnostics`. Both renderers are
 deterministic: identical input produces byte-identical output.
 
+For APK-level static Quest 1 triage before an application record exists, see
+[`QUEST1_FIT.md`](QUEST1_FIT.md).
+
 Sample (seed data, no applications seeded):
 
 ```

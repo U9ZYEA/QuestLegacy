@@ -26,8 +26,11 @@ from ..compatibility import (
     ComponentPresence,
     build_application_matrix,
     build_firmware_matrix,
+    build_quest1_fit,
     render_compatibility_json,
     render_compatibility_markdown,
+    render_fit_json,
+    render_fit_markdown,
 )
 from ..database.models import Application, Firmware
 from ..protocols.redaction import REDACTED, has_sensitive
@@ -547,6 +550,36 @@ def validate_fixtures() -> tuple[CheckResult, ...]:
                 and "Unobserved documented API entries" in usage_md,
                 "exact symbol match with method provenance; unregistered "
                 "symbols flagged; reports deterministic",
+            )
+        )
+
+        fit = build_quest1_fit(analysis, sdk_version="28.0")
+        fit_blocked = build_quest1_fit(analysis, sdk_version="51.0")
+        fit_json = render_fit_json(fit)
+        fit_md = render_fit_markdown(fit)
+        fit_checks = {check.id: check for check in fit.checks}
+        checks.append(
+            CheckResult(
+                "quest1 fit triage",
+                fit.overall.value == "no_static_blocker"
+                and fit_checks["min_sdk"].status.value == "pass"
+                and fit_checks["native_abi"].status.value == "pass"
+                and fit_checks["sdk_major"].status.value == "pass"
+                and fit_checks["declared_devices"].status.value == "unknown"
+                and fit_blocked.overall.value == "blocked"
+                and fit_blocked.sdk_major == 51
+                and fit.counts["server_families"] >= 2
+                and not has_sensitive(fit_json)
+                and not has_sensitive(fit_md)
+                and SYNTHETIC_TOKEN not in fit_json
+                and SYNTHETIC_TOKEN not in fit_md
+                and render_fit_json(fit) == fit_json
+                and render_fit_markdown(fit) == fit_md
+                and "## Checks" in fit_md
+                and "## Server surface" in fit_md
+                and "## Limitations" in fit_md,
+                "static gates triaged; v51 blocks; server surface grouped; "
+                "reports deterministic",
             )
         )
 

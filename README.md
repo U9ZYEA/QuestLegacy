@@ -20,6 +20,7 @@ confirmed result.
 | 5 | Compatibility matrices and diagnostics | Complete — [`docs/COMPATIBILITY_MATRICES.md`](docs/COMPATIBILITY_MATRICES.md) |
 | 6 | Future layer adapter interfaces and synthetic mock adapters | Complete — [`docs/ADAPTER_INTERFACES.md`](docs/ADAPTER_INTERFACES.md) |
 | 7 | APK-to-registry SDK usage correlation (exact symbol evidence, no version inference) | Complete — [`docs/SDK_USAGE.md`](docs/SDK_USAGE.md) |
+| 8 | Quest 1 fit triage (static install/SDK gates and server surface) | Complete — [`docs/QUEST1_FIT.md`](docs/QUEST1_FIT.md) |
 
 ## Requirements
 
@@ -42,6 +43,7 @@ questlegacy analyze game.apk --format md
 questlegacy inspect-sdk --train v31
 questlegacy compare-sdk 31 39
 questlegacy sdk-usage game.apk --format md
+questlegacy quest1-fit game.apk --sdk-version 28.0 --format md
 questlegacy firmware v28
 questlegacy compatibility --format md
 questlegacy protocol-schemas
@@ -76,6 +78,8 @@ questlegacy [--db PATH] [--json] [-v] <command>
                               Compare documented components and API entries between trains
   sdk-usage APK [--data DIR] [--format md|json] [-o PATH]
                               Correlate observed APK SDK symbols with documented API entries
+  quest1-fit APK [--sdk-version VERSION] [--format md|json] [-o PATH]
+                              Triage static Quest 1 install/SDK gates and server surface
   firmware ID [--data DIR] [--format md|json] [-o PATH]
                               Show a firmware profile, component model, and its
                               release-train SDK components
@@ -154,6 +158,20 @@ presence, does not claim linkage or runtime use, and writes nothing to the
 evidence database or compatibility matrices. Registry entries with no observed
 symbol are listed as unobserved with an explicit non-absence limitation. See
 [`docs/SDK_USAGE.md`](docs/SDK_USAGE.md).
+
+## Quest 1 fit triage
+
+`questlegacy quest1-fit APK` is a static intake filter for newer APKs. It checks
+the observable gates that would stop a package installing on the seeded Quest 1
+v28 profile: Android `minSdk` above API 29, no ARM native ABI, and a supplied
+SDK major at or above the documented v51 Quest 1 drop. It also reports the
+manifest's declared device list and groups endpoint candidates by host family.
+
+`blocked` means a hard gate failed. `no_static_blocker` means none was observed;
+it is not a compatibility claim, and unknown checks stay visible. The SDK
+version is caller-supplied and never inferred from symbols. The server surface
+is literal strings only - no DNS, TLS, authentication, or connection test. See
+[`docs/QUEST1_FIT.md`](docs/QUEST1_FIT.md).
 
 ## Protocol schemas
 
@@ -267,7 +285,7 @@ src/questlegacy/
   protocols/     message types, request/response models, schema catalog, traces, reports, redaction
   apk/           container, AXML/manifest, DEX, ELF, engine, SDK/endpoint detectors, reports
   sdk/           release-train registry models, loader, comparison, usage correlation, renderers
-  compatibility/ firmware/application matrices, component model, diagnostics, reports
+  compatibility/ firmware/application matrices, component model, diagnostics, Quest 1 fit triage, reports
   adapters/      layer interfaces, probe models, synthetic scenarios, mock adapters, catalog
   testing/       synthetic AXML/DEX/ELF/APK builders and fixture validation
   cli/           argparse entry point and command handlers
@@ -288,6 +306,7 @@ docs/
   SDK_USAGE.md
   PROTOCOL_SCHEMAS.md
   COMPATIBILITY_MATRICES.md
+  QUEST1_FIT.md
   ADAPTER_INTERFACES.md
 ```
 

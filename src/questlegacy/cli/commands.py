@@ -27,9 +27,12 @@ from ..compatibility import (
     build_application_matrix,
     build_firmware_components,
     build_firmware_matrix,
+    build_quest1_fit,
     component_diagnostics,
     render_compatibility_json,
     render_compatibility_markdown,
+    render_fit_json,
+    render_fit_markdown,
 )
 from ..database.repository import NotFoundError, QuestLegacyRepository
 from ..database.seed import load_seed_data, seed_repository, validate_references
@@ -253,6 +256,18 @@ def cmd_sdk_usage(args: argparse.Namespace) -> int:
         output = render_usage_json(report)
     else:
         output = render_usage_markdown(report)
+    _deliver(output, args, fmt=fmt)
+    return 0
+
+
+def cmd_quest1_fit(args: argparse.Namespace) -> int:
+    analysis = analyze_apk(args.apk)
+    report = build_quest1_fit(analysis, sdk_version=args.sdk_version)
+    fmt = _select_format(args)
+    if fmt == "json":
+        output = render_fit_json(report)
+    else:
+        output = render_fit_markdown(report)
     _deliver(output, args, fmt=fmt)
     return 0
 
