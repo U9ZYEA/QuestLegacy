@@ -104,3 +104,45 @@ def test_redact_value_recurses_through_containers() -> None:
 def test_redact_text_rejects_non_string() -> None:
     with pytest.raises(TypeError):
         redact_text(5)  # type: ignore[arg-type]
+
+
+def test_redact_value_replaces_sensitive_keyed_values_wholesale() -> None:
+    payload = {
+        "access_token": "opaque-token-with-no-shape",
+        "nested": {"password": {"value": "anything"}, "page": 2},
+        "Token": "another-opaque-value",
+        "MetaProfileGenericAuthMap": {"userID": "1", "token": "opaque"},
+        "safe": "kept",
+    }
+    result = redact_value(payload)
+    assert isinstance(result, dict)
+    assert result["access_token"] == REDACTED
+    assert result["nested"] == {"password": REDACTED, "page": 2}
+    assert result["Token"] == REDACTED
+    assert result["MetaProfileGenericAuthMap"] == REDACTED
+    assert result["safe"] == "kept"
+    assert "opaque" not in repr(result)
+
+
+def test_redact_value_replaces_sensitive_keys_inside_lists() -> None:
+    payload = [{"token": "opaque"}, {"note": "token=LEAK123"}]
+    result = redact_value(payload)
+    assert isinstance(result, list)
+    assert result[0] == {"token": REDACTED}
+    assert "LEAK123" not in repr(result)
+
+
+def test_redact_text_strips_url_userinfo() -> None:
+    result = redact_text("https://alice:supersecret@example.org/path?page=2")
+    assert "alice" not in result
+    assert "supersecret" not in result
+    assert REDACTED in result
+    assert result.endswith("example.org/path?page=2")
+    assert has_sensitive("https://alice:supersecret@example.org/path")
+
+
+def test_redact_url_redacts_token_query_key() -> None:
+    result = redact_url("https://api.example.org/v1?token=opaque&page=2")
+    assert "opaque" not in result
+    assert "page=2" in result
+    assert REDACTED in result

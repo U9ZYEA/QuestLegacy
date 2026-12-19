@@ -13,6 +13,7 @@ def test_validate_fixtures_all_pass() -> None:
     assert "synthetic manifest" in names
     assert "synthetic ELF + native SDK libraries" in names
     assert "synthetic endpoints + redaction" in names
+    assert "protocol trace redaction" in names
     assert "malformed:truncated_zip" in names
     assert "malformed:corrupt_dex" in names
     assert "malformed:corrupt_elf" in names

@@ -16,7 +16,7 @@ confirmed result.
 | 1 | Evidence database, confidence vocabulary, repository, seed register, CLI | Complete |
 | 2 | APK analyzer (manifest, DEX, ELF, engine/SDK detection, endpoints, redaction, reports) | Complete — [`docs/APK_ANALYZER.md`](docs/APK_ANALYZER.md) |
 | 3 | SDK registry and generation comparison | Complete — [`docs/SDK_REGISTRY.md`](docs/SDK_REGISTRY.md) |
-| 4 | Protocol schemas and typed request/response fixtures (redaction primitive landed in Phase 2) | Planned |
+| 4 | Protocol schemas, typed request/response models, sanitized traces, redaction gate | Complete — [`docs/PROTOCOL_SCHEMAS.md`](docs/PROTOCOL_SCHEMAS.md) |
 | 5 | Compatibility matrices and diagnostics | Planned |
 | 6 | Future service interfaces and mock adapters | Planned |
 
@@ -41,6 +41,8 @@ questlegacy analyze game.apk --format md
 questlegacy inspect-sdk --train v31
 questlegacy compare-sdk 31 39
 questlegacy firmware v28
+questlegacy protocol-schemas
+questlegacy sanitize-trace data/protocol_traces/synthetic_entitlement_flow.json
 questlegacy validate-fixtures
 ```
 
@@ -70,6 +72,11 @@ questlegacy [--db PATH] [--json] [-v] <command>
   firmware ID [--data DIR] [--format md|json] [-o PATH]
                               Show a firmware profile and its release-train SDK components
 
+  protocol-schemas [--format md|json] [-o PATH]
+                              Show the documented protocol schema catalog
+  sanitize-trace TRACE_JSON [--format md|json] [-o PATH]
+                              Validate a trace, redact credentials at ingest, and emit a report
+
   database list-sources
   database list-firmware
   database list-apps
@@ -82,8 +89,8 @@ questlegacy [--db PATH] [--json] [-v] <command>
 ```
 
 Exit codes: `0` success, `1` fixture check failure, `2` malformed input, missing
-file/database, or evidence-rule violation, `3` unsupported/unknown release train or
-firmware profile.
+file/database, or evidence-rule violation, `3` unsupported/unknown protocol schema
+version, release train, or firmware profile.
 
 ## APK analyzer
 
@@ -117,6 +124,22 @@ comparison reports component deltas, entries only in one train, status/detail ch
 and explicit limitations. No SDK binaries or headers were inspected. See
 [`docs/SDK_REGISTRY.md`](docs/SDK_REGISTRY.md).
 
+## Protocol schemas
+
+Phase 4 adds typed request/response models for documented Platform SDK and
+entitlement shapes (`protocols/message_types.py`, `request_models.py`,
+`response_models.py`), a schema catalog (`schemas.py`), and a bounded trace
+container (`trace.py`) with deterministic Markdown/JSON renderers (`report.py`).
+Message types are limited to documented symbols plus an explicit `unknown`
+value; unknown fields and undocumented symbols are rejected.
+
+Every string in a trace payload or note is scrubbed at ingest, `access_token` is
+stored only as `[REDACTED]`, and the renderer refuses to emit a report if any
+credential-shaped text survives redaction. Two synthetic fixtures under
+`data/protocol_traces/` cover entitlement, user, and error-flag response shapes.
+`validate-fixtures` exercises the same redaction gate in memory. See
+[`docs/PROTOCOL_SCHEMAS.md`](docs/PROTOCOL_SCHEMAS.md).
+
 ## Evidence model
 
 Every claim stored in the database carries:
@@ -145,6 +168,8 @@ confirmed. See [`docs/EVIDENCE_MODEL.md`](docs/EVIDENCE_MODEL.md).
 - `data/firmware_profiles/v28.json` — Quest 1 firmware v28 profile
   (`28.0.0.221.359.284529906`, Android 10, `QQ3A.200805.001`), sourced from a third-party
   firmware mirror and marked as such.
+- `data/protocol_traces/` — two synthetic trace fixtures (`TRACE-SYNTH-001`,
+  `TRACE-SYNTH-002`) built from documented shapes; no real captured traffic or credentials.
 
 ## Repository layout
 
@@ -152,23 +177,25 @@ confirmed. See [`docs/EVIDENCE_MODEL.md`](docs/EVIDENCE_MODEL.md).
 src/questlegacy/
   research/      confidence vocabulary, sources, observations, changelog
   database/      migrations, models, repository, seed loader
-  protocols/     ingest redaction (URLs, keyed values, tokens)
+  protocols/     message types, request/response models, schema catalog, traces, reports, redaction
   apk/           container, AXML/manifest, DEX, ELF, engine, SDK/endpoint detectors, reports
   sdk/           release-train registry models, loader, comparison, renderers
   testing/       synthetic AXML/DEX/ELF/APK builders and fixture validation
   cli/           argparse entry point and command handlers
 tests/
-  unit/          model, repository, schema-constraint, seed, CLI, analyzer, parser tests
+  unit/          model, repository, schema-constraint, seed, CLI, analyzer, parser, protocol tests
   fixtures/      malformed register fixture
 data/
   observations/  Phase 0 register
   firmware_profiles/
   sdk/           SDK release-train registry
+  protocol_traces/  synthetic sanitized traces
 docs/
   PHASE0_RESEARCH_REPORT.md
   EVIDENCE_MODEL.md
   APK_ANALYZER.md
   SDK_REGISTRY.md
+  PROTOCOL_SCHEMAS.md
 ```
 
 ## Testing and linting

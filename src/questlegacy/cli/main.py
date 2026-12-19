@@ -118,6 +118,22 @@ def build_parser() -> argparse.ArgumentParser:
     firmware_parser.add_argument("--output", "-o", metavar="PATH")
     firmware_parser.set_defaults(func=commands.cmd_firmware)
 
+    schemas_parser = subparsers.add_parser(
+        "protocol-schemas", help="show the documented protocol schema catalog"
+    )
+    schemas_parser.add_argument("--format", choices=["md", "json"], default=None)
+    schemas_parser.add_argument("--output", "-o", metavar="PATH")
+    schemas_parser.set_defaults(func=commands.cmd_protocol_schemas)
+
+    trace_parser = subparsers.add_parser(
+        "sanitize-trace",
+        help="validate a protocol trace, redact at ingest, and render a report",
+    )
+    trace_parser.add_argument("trace", metavar="TRACE_JSON")
+    trace_parser.add_argument("--format", choices=["md", "json"], default=None)
+    trace_parser.add_argument("--output", "-o", metavar="PATH")
+    trace_parser.set_defaults(func=commands.cmd_sanitize_trace)
+
     fixtures_parser = subparsers.add_parser(
         "validate-fixtures",
         help="run the built-in synthetic fixture and malformed-input checks",

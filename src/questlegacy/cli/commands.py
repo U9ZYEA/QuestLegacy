@@ -16,6 +16,13 @@ from ..apk.report import render_json, render_markdown
 from ..database.repository import NotFoundError, QuestLegacyRepository
 from ..database.seed import load_seed_data, seed_repository, validate_references
 from ..errors import UnsupportedError
+from ..protocols import (
+    load_trace,
+    render_schema_catalog_json,
+    render_schema_catalog_markdown,
+    render_trace_json,
+    render_trace_markdown,
+)
 from ..research.confidence import Confidence, Layer, Result, parse_enum
 from ..sdk import (
     compare_trains,
@@ -212,6 +219,27 @@ def cmd_compare_sdk(args: argparse.Namespace) -> int:
         output = render_comparison_json(comparison)
     else:
         output = render_comparison_markdown(comparison)
+    _deliver(output, args, fmt=fmt)
+    return 0
+
+
+def cmd_protocol_schemas(args: argparse.Namespace) -> int:
+    fmt = _select_format(args)
+    if fmt == "json":
+        output = render_schema_catalog_json()
+    else:
+        output = render_schema_catalog_markdown()
+    _deliver(output, args, fmt=fmt)
+    return 0
+
+
+def cmd_sanitize_trace(args: argparse.Namespace) -> int:
+    trace = load_trace(args.trace)
+    fmt = _select_format(args)
+    if fmt == "json":
+        output = render_trace_json(trace)
+    else:
+        output = render_trace_markdown(trace)
     _deliver(output, args, fmt=fmt)
     return 0
 

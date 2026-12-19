@@ -1,0 +1,42 @@
+{
+  "schema_version": "1",
+  "trace_id": "TRACE-SYNTH-002",
+  "source_id": "S-13",
+  "confidence": "documented",
+  "synthetic": true,
+  "notes": "Synthetic user-request and error-flag events built from documented shapes in S-13; not a captured trace. No real credentials are present.",
+  "events": [
+    {
+      "seq": 1,
+      "direction": "request",
+      "operation": "user_get_logged_in_user",
+      "payload": {}
+    },
+    {
+      "seq": 2,
+      "direction": "response",
+      "operation": "platform_message",
+      "payload": {
+        "message_type": "ovrMessage_User_GetLoggedInUser",
+        "is_error": false,
+        "request_id": 1
+      }
+    },
+    {
+      "seq": 3,
+      "direction": "request",
+      "operation": "user_get_logged_in_user",
+      "payload": {}
+    },
+    {
+      "seq": 4,
+      "direction": "response",
+      "operation": "platform_message",
+      "payload": {
+        "message_type": "ovrMessage_User_GetLoggedInUser",
+        "is_error": true,
+        "request_id": 2
+      }
+    }
+  ]
+}

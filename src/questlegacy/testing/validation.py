@@ -9,7 +9,14 @@ from pathlib import Path
 from ..apk.analyzer import analyze_apk
 from ..apk.errors import ApkAnalysisError
 from ..apk.report import render_json, render_markdown
-from ..protocols.redaction import REDACTED
+from ..protocols.redaction import REDACTED, has_sensitive
+from ..protocols.report import (
+    render_schema_catalog_json,
+    render_schema_catalog_markdown,
+    render_trace_json,
+    render_trace_markdown,
+)
+from ..protocols.trace import parse_trace
 from .synthetic import (
     SYNTHETIC_JWT,
     SYNTHETIC_TOKEN,
@@ -172,6 +179,71 @@ def validate_fixtures() -> tuple[CheckResult, ...]:
                 and render_markdown(analysis) == markdown_report
                 and "## Limitations" in markdown_report,
                 "credential-shaped values redacted; reports deterministic",
+            )
+        )
+
+        trace = parse_trace(
+            {
+                "schema_version": "1",
+                "trace_id": "TRACE-VALID-001",
+                "source_id": "S-13",
+                "confidence": "documented",
+                "synthetic": True,
+                "notes": f"oc_www_at={SYNTHETIC_TOKEN}",
+                "events": [
+                    {
+                        "seq": 1,
+                        "direction": "request",
+                        "operation": "user_get_logged_in_user",
+                        "payload": {},
+                    },
+                    {
+                        "seq": 2,
+                        "direction": "response",
+                        "operation": "platform_message",
+                        "payload": {
+                            "message_type": "ovrMessage_User_GetLoggedInUser",
+                            "is_error": True,
+                            "request_id": 1,
+                        },
+                    },
+                    {
+                        "seq": 3,
+                        "direction": "request",
+                        "operation": "verify_entitlement",
+                        "payload": {
+                            "app_id": "1234567890",
+                            "user_id": f"user-oc_www_at={SYNTHETIC_TOKEN}",
+                            "access_token": SYNTHETIC_TOKEN,
+                        },
+                    },
+                    {
+                        "seq": 4,
+                        "direction": "response",
+                        "operation": "verify_entitlement",
+                        "payload": {"success": True, "grant_time": 1700000000},
+                    },
+                ],
+            }
+        )
+        trace_json = render_trace_json(trace)
+        trace_md = render_trace_markdown(trace)
+        catalog_json = render_schema_catalog_json()
+        catalog_md = render_schema_catalog_markdown()
+        checks.append(
+            CheckResult(
+                "protocol trace redaction",
+                SYNTHETIC_TOKEN not in trace_json
+                and SYNTHETIC_TOKEN not in trace_md
+                and REDACTED in trace_json
+                and not has_sensitive(trace_json)
+                and not has_sensitive(trace_md)
+                and not has_sensitive(catalog_json)
+                and not has_sensitive(catalog_md)
+                and render_trace_json(trace) == trace_json
+                and render_trace_markdown(trace) == trace_md
+                and "## Limitations" in trace_md,
+                "typed trace parsed, credential-shaped values redacted; reports deterministic",
             )
         )
 

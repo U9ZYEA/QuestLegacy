@@ -29,11 +29,20 @@ _SENSITIVE_KEYS = (
     "password",
     "passwd",
     "secret",
+    "token",
     "api_key",
     "apikey",
     "auth_token",
     "authorization",
 )
+
+_SENSITIVE_KEY_NAMES = frozenset(_SENSITIVE_KEYS)
+
+
+def _is_sensitive_key(key: str) -> bool:
+    normalized = key.strip().lower().replace("-", "_").replace(" ", "_")
+    return normalized in _SENSITIVE_KEY_NAMES
+
 
 _KEY_ALT = "|".join(
     sorted((re.escape(k) for k in _SENSITIVE_KEYS), key=len, reverse=True)
@@ -59,6 +68,7 @@ _PATTERNS: tuple[re.Pattern[str], ...] = (
     _BEARER,
     _JWT,
     _META_ACCESS_TOKEN,
+    _URL_USERINFO,
 )
 
 
@@ -74,6 +84,9 @@ def redact_text(text: str) -> str:
     result = _KEYED_ASSIGNMENT.sub(_redact_keyed, result)
     result = _JWT.sub(REDACTED, result)
     result = _META_ACCESS_TOKEN.sub(REDACTED, result)
+    result = _URL_USERINFO.sub(
+        lambda match: f"{match.group('scheme')}{REDACTED}@", result
+    )
     return result
 
 
@@ -110,7 +123,7 @@ def redact_url(url: str) -> str:
     if query:
         kept: list[tuple[str, str]] = []
         for key, value in parse_qsl(query, keep_blank_values=True):
-            if key.lower() in _SENSITIVE_KEYS or _is_sensitive_url_value(value):
+            if _is_sensitive_key(key) or _is_sensitive_url_value(value):
                 kept.append((key, REDACTED))
             else:
                 kept.append((key, value))
@@ -123,14 +136,24 @@ def redact_url(url: str) -> str:
 
 
 def redact_value(value: object) -> object:
-    """Recursively redact strings inside JSON-like structures."""
+    """Recursively redact strings and sensitive-keyed values in JSON-like data.
+
+    A mapping key such as ``access_token``, ``token``, ``password``, or
+    ``MetaProfileGenericAuthMap`` forces its entire value to ``[REDACTED]``
+    regardless of whether the value itself matches a credential shape; this
+    is the ingest boundary that stops opaque secrets stored under a known key.
+    """
     if isinstance(value, str):
         return redact_text(value)
     if isinstance(value, dict):
-        return {
-            redact_value(key) if key.__class__ is str else key: redact_value(item)
-            for key, item in value.items()
-        }
+        result: dict[object, object] = {}
+        for key, item in value.items():
+            safe_key = redact_text(key) if key.__class__ is str else key
+            if key.__class__ is str and _is_sensitive_key(key):
+                result[safe_key] = REDACTED
+            else:
+                result[safe_key] = redact_value(item)
+        return result
     if isinstance(value, list):
         return [redact_value(item) for item in value]
     if isinstance(value, tuple):
