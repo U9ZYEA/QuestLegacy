@@ -1,0 +1,4 @@
+# Runtime dependencies: none (Python 3.12+ standard library only).
+# Development / test:
+pytest>=8.0
+ruff>=0.6

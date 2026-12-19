@@ -1,0 +1,15 @@
+{
+  "register_version": "test-bad",
+  "sources": [],
+  "observations": [
+    {
+      "id": "T-001",
+      "layer": "entitlement",
+      "feature": "orphan observation",
+      "result": "not_tested",
+      "source_id": "S-999",
+      "repro_status": "doc_only",
+      "confidence": "documented"
+    }
+  ]
+}

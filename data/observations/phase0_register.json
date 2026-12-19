@@ -1,0 +1,330 @@
+{
+  "register_version": "phase0-2026-12-18",
+  "sources": [
+    {
+      "id": "S-01",
+      "url": "https://raw.githubusercontent.com/FreeXR/freexr-guides/main/privatequest-setup.md",
+      "title": "FreeXR PrivateQuest setup guide",
+      "publisher": "FreeXR (community)",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Primary community procedure for provisioning a Quest; high for steps, medium for internals."
+    },
+    {
+      "id": "S-02",
+      "url": "https://xdaforums.com/t/app-5-0-private-quest-vr-headset-management-tool.4695491",
+      "title": "[APP][5.0+] Private Quest - VR headset management tool",
+      "publisher": "XDA Forums",
+      "accessed_at": "2026-12-18",
+      "reliability": "medium_high",
+      "notes": "App author thread; features and DeviceKey description."
+    },
+    {
+      "id": "S-03",
+      "url": "https://github.com/veygax/eventhorizon",
+      "title": "Event Horizon",
+      "publisher": "GitHub",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "On-device root and tweak suite referenced by the FreeXR guide."
+    },
+    {
+      "id": "S-04",
+      "url": "https://github.com/FreeXR/eureka_panther-adreno-gpu-exploit-1",
+      "title": "eureka_panther Adreno GPU exploit",
+      "publisher": "FreeXR (GitHub)",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Kernel read/write exploit write-up; hard-brick warning on /system writes."
+    },
+    {
+      "id": "S-05",
+      "url": "https://github.com/ptrpaws/Oculess",
+      "title": "Oculess",
+      "publisher": "GitHub",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Account/telemetry removal tool; README notes partial obsolescence."
+    },
+    {
+      "id": "S-06",
+      "url": "https://github.com/Soliver84/QUEST-3-ROOT",
+      "title": "QUEST-3-ROOT research write-up",
+      "publisher": "GitHub",
+      "accessed_at": "2026-12-18",
+      "reliability": "medium_high",
+      "notes": "CompanionServer GATT UUIDs and deodex procedure, documented for Quest 3."
+    },
+    {
+      "id": "S-07",
+      "url": "https://developers.meta.com/horizon/documentation/native/ps-platform-release-archive",
+      "title": "Platform SDK Release Notes Archive",
+      "publisher": "Meta Horizon OS Developers",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Official archive; lists 1.6.0 through 1.43.0 then v12 through v23."
+    },
+    {
+      "id": "S-08",
+      "url": "https://developer.oculus.com/blog/oculus-developer-release-notes-v12",
+      "title": "Oculus Developer Release Notes: v12",
+      "publisher": "Oculus / Meta",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "States version 12.0 follows version 1.43 in the re-based scheme."
+    },
+    {
+      "id": "S-09",
+      "url": "https://developer.oculus.com/blog/oculus-developer-release-notes-v28",
+      "title": "Oculus Developer Release Notes: v28",
+      "publisher": "Oculus / Meta",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "References Mobile SDK 28.0 (API 1.45)."
+    },
+    {
+      "id": "S-10",
+      "url": "https://developer.oculus.com/blog/oculus-developer-release-notes-v29",
+      "title": "Oculus Developer Release Notes: v29",
+      "publisher": "Oculus / Meta",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "References Mobile SDK 29.0 (API 1.46)."
+    },
+    {
+      "id": "S-11",
+      "url": "https://developer.oculus.com/blog/oculus-developer-release-notes-v31",
+      "title": "Oculus Developer Release Notes: v31",
+      "publisher": "Oculus / Meta",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Runtime notes relevant to OpenXR backend transition."
+    },
+    {
+      "id": "S-12",
+      "url": "https://developers.meta.com/horizon/documentation/native/ps-entitlement-check",
+      "title": "Entitlement Check for Meta Horizon Store Apps",
+      "publisher": "Meta Horizon OS Developers",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Native client entitlement check, no-internet statement, S2S verify_entitlement shape, test guidance."
+    },
+    {
+      "id": "S-13",
+      "url": "https://developers.meta.com/horizon/documentation/native/ps-requests-and-messages",
+      "title": "Requests and Messages",
+      "publisher": "Meta Horizon OS Developers",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Platform SDK message queue architecture and polling example."
+    },
+    {
+      "id": "S-14",
+      "url": "https://www.meta.com/help/quest/508248785631415",
+      "title": "Support for legacy Meta Quest headsets and accessories",
+      "publisher": "Meta Store Help",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Quest 1 app update cutoff 2025-05-02; support ended August 2024."
+    },
+    {
+      "id": "S-15",
+      "url": "https://communityforums.atmeta.com/announcements-11/meta-quest-build-v50-release-notes-122477",
+      "title": "Meta Quest build v50 release notes",
+      "publisher": "Meta Community Forums",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Quest 1 changes from v50 onward; party/Home social feature removal."
+    },
+    {
+      "id": "S-16",
+      "url": "https://uploadvr.com/quest-1-can-no-longer-get-new-app-updates",
+      "title": "Developers Can No Longer Support Quest 1 In Store App Updates",
+      "publisher": "UploadVR",
+      "accessed_at": "2026-12-18",
+      "reliability": "medium_high",
+      "notes": "Reports Meta SDKs dropped Quest 1 support in v51 (April 2023)."
+    },
+    {
+      "id": "S-17",
+      "url": "https://cocaine.trade/Quest_firmware",
+      "title": "Quest Firmware Update Archive",
+      "publisher": "Third-party mirror",
+      "accessed_at": "2026-12-18",
+      "reliability": "medium",
+      "notes": "Firmware build table with fingerprints and hashes; secondary source."
+    },
+    {
+      "id": "S-18",
+      "url": "https://zenn.dev/shiena/articles/oculus-sdk-version",
+      "title": "Oculus SDK version mapping notes",
+      "publisher": "Zenn (community)",
+      "accessed_at": "2026-12-18",
+      "reliability": "medium",
+      "notes": "Community mapping of Oculus Integration v-numbers to internal 1.x SDK versions."
+    },
+    {
+      "id": "S-19",
+      "url": "https://recverse.vercel.app",
+      "title": "RecVerse - The Rec Room Revival",
+      "publisher": "RecVerse (community)",
+      "accessed_at": "2026-12-18",
+      "reliability": "medium",
+      "notes": "Project FAQ; states Quest 1 and Oculus Go are not supported standalone."
+    },
+    {
+      "id": "S-20",
+      "url": "https://www.youtube.com/watch?v=oQEliCFbVt0",
+      "title": "How To Radium #1 - Getting In On ALL Platforms! (Rec Room Revival + Codes)",
+      "publisher": "YouTube (community)",
+      "accessed_at": "2026-12-18",
+      "reliability": "low_medium",
+      "notes": "Community guide; describes Radium accounts and Quest build download via Discord. Firmware and build version not stated."
+    }
+  ],
+  "observations": [
+    {
+      "id": "F-001",
+      "layer": "device_session",
+      "feature": "PrivateQuest implements companion BLE control calls",
+      "result": "not_tested",
+      "source_id": "S-01",
+      "repro_status": "doc_only",
+      "confidence": "observed",
+      "environment": "documentation review",
+      "notes": "Described in S-01 and the app thread S-02. No hardware test performed."
+    },
+    {
+      "id": "F-002",
+      "layer": "device_session",
+      "feature": "PrivateQuest provisions tokens minted by Meta login elsewhere; does not perform Meta authentication",
+      "result": "not_tested",
+      "source_id": "S-01",
+      "repro_status": "doc_only",
+      "confidence": "observed",
+      "environment": "documentation review",
+      "notes": "Guide steps 2-3: tokens read from com.oculus.twilight prefs_db and written into the headset."
+    },
+    {
+      "id": "F-003",
+      "layer": "device_session",
+      "feature": "DeviceKey is a 32-byte BLE auth key; factory reset clears it",
+      "result": "not_tested",
+      "source_id": "S-02",
+      "repro_status": "doc_only",
+      "confidence": "observed",
+      "notes": "Stated in the PrivateQuest thread's DeviceKey note."
+    },
+    {
+      "id": "F-004",
+      "layer": "device_session",
+      "feature": "Companion GATT service and characteristic UUIDs",
+      "result": "not_tested",
+      "source_id": "S-06",
+      "repro_status": "doc_only",
+      "confidence": "observed",
+      "notes": "Documented for Quest 3 only; identical UUIDs on Quest 1 v28 unverified."
+    },
+    {
+      "id": "F-005",
+      "layer": "entitlement",
+      "feature": "Client entitlement check requires no internet connection",
+      "result": "not_tested",
+      "source_id": "S-12",
+      "repro_status": "doc_only",
+      "confidence": "documented",
+      "notes": "Meta documentation states the entitlement check does not require the user to be connected to the Internet."
+    },
+    {
+      "id": "F-006",
+      "layer": "entitlement",
+      "feature": "Entitlement check is a local platform-service call whose result arrives on the message queue",
+      "result": "not_tested",
+      "source_id": "S-12",
+      "repro_status": "doc_only",
+      "confidence": "documented",
+      "notes": "ovr_Entitlement_GetIsViewerEntitled() -> ovrMessage_Entitlement_GetIsViewerEntitled; see also S-13."
+    },
+    {
+      "id": "F-007",
+      "layer": "entitlement",
+      "feature": "S2S verify_entitlement request and response shape",
+      "result": "not_tested",
+      "source_id": "S-12",
+      "repro_status": "doc_only",
+      "confidence": "documented",
+      "notes": "POST graph.oculus.com/$APP_ID/verify_entitlement with access_token and user_id; response {success, grant_time}."
+    },
+    {
+      "id": "F-008",
+      "layer": "system",
+      "feature": "v28 is Android 10 build QQ3A.200805.001 for Quest 1",
+      "result": "not_tested",
+      "firmware_id": "v28",
+      "source_id": "S-17",
+      "repro_status": "not_reproduced",
+      "confidence": "observed",
+      "notes": "From third-party firmware mirror; not verified against official CDN metadata or a device."
+    },
+    {
+      "id": "F-009",
+      "layer": "system",
+      "feature": "Quest 1 final feature release is v50 (Feb 2023); security and bugfix support ended August 2024",
+      "result": "not_tested",
+      "source_id": "S-14",
+      "repro_status": "doc_only",
+      "confidence": "documented",
+      "notes": "Meta help page S-14 and v50 release notes S-15."
+    },
+    {
+      "id": "F-010",
+      "layer": "platform_init",
+      "feature": "SDK v51+ dropped Quest 1 support",
+      "result": "not_tested",
+      "source_id": "S-16",
+      "repro_status": "doc_only",
+      "confidence": "documented",
+      "notes": "Reported by UploadVR citing Meta guidance; April 2023."
+    },
+    {
+      "id": "F-011",
+      "layer": "app_backend",
+      "feature": "Radium runs on Quest standalone with its own account",
+      "result": "community_reported",
+      "source_id": "S-20",
+      "repro_status": "not_reproduced",
+      "confidence": "reported",
+      "notes": "Community videos show Quest build distribution via Discord and Radium website accounts; firmware and app build not stated."
+    },
+    {
+      "id": "F-012",
+      "layer": "app_backend",
+      "feature": "Radium works specifically on Quest 1 firmware v28",
+      "result": "unknown",
+      "source_id": "S-20",
+      "repro_status": "not_attempted",
+      "confidence": "unverified",
+      "notes": "Implied by the report; no public source reviewed states firmware v28."
+    },
+    {
+      "id": "F-013",
+      "layer": "store_ui",
+      "feature": "Meta-less provisioning hides apps until a third-party launcher is installed",
+      "result": "community_reported",
+      "source_id": "S-01",
+      "repro_status": "doc_only",
+      "confidence": "observed",
+      "notes": "FreeXR guide section 4 describes installing Lightning Launcher after a meta-less setup."
+    },
+    {
+      "id": "F-014",
+      "layer": "device_session",
+      "feature": "oc_www_at cookie with GraphQL doc_id 7400628006644133 returns the device key",
+      "result": "not_tested",
+      "source_id": "S-01",
+      "repro_status": "doc_only",
+      "confidence": "observed",
+      "notes": "Documented procedure; no credential values are recorded here."
+    }
+  ]
+}
