@@ -17,7 +17,7 @@ confirmed result.
 | 2 | APK analyzer (manifest, DEX, ELF, engine/SDK detection, endpoints, redaction, reports) | Complete — [`docs/APK_ANALYZER.md`](docs/APK_ANALYZER.md) |
 | 3 | SDK registry and generation comparison | Complete — [`docs/SDK_REGISTRY.md`](docs/SDK_REGISTRY.md) |
 | 4 | Protocol schemas, typed request/response models, sanitized traces, redaction gate | Complete — [`docs/PROTOCOL_SCHEMAS.md`](docs/PROTOCOL_SCHEMAS.md) |
-| 5 | Compatibility matrices and diagnostics | Planned |
+| 5 | Compatibility matrices and diagnostics | Complete — [`docs/COMPATIBILITY_MATRICES.md`](docs/COMPATIBILITY_MATRICES.md) |
 | 6 | Future service interfaces and mock adapters | Planned |
 
 ## Requirements
@@ -41,6 +41,7 @@ questlegacy analyze game.apk --format md
 questlegacy inspect-sdk --train v31
 questlegacy compare-sdk 31 39
 questlegacy firmware v28
+questlegacy compatibility --format md
 questlegacy protocol-schemas
 questlegacy sanitize-trace data/protocol_traces/synthetic_entitlement_flow.json
 questlegacy validate-fixtures
@@ -70,7 +71,10 @@ questlegacy [--db PATH] [--json] [-v] <command>
   compare-sdk OLD NEW [--data DIR] [--format md|json] [-o PATH]
                               Compare documented components and API entries between trains
   firmware ID [--data DIR] [--format md|json] [-o PATH]
-                              Show a firmware profile and its release-train SDK components
+                              Show a firmware profile, component model, and its
+                              release-train SDK components
+  compatibility [--data DIR] [--firmware ID] [--app ID] [--format md|json] [-o PATH]
+                              Render firmware × app × layer matrices and diagnostics
 
   protocol-schemas [--format md|json] [-o PATH]
                               Show the documented protocol schema catalog
@@ -140,6 +144,32 @@ credential-shaped text survives redaction. Two synthetic fixtures under
 `validate-fixtures` exercises the same redaction gate in memory. See
 [`docs/PROTOCOL_SCHEMAS.md`](docs/PROTOCOL_SCHEMAS.md).
 
+## Compatibility matrices
+
+Phase 5 adds `compatibility/` with deterministic firmware × layer and
+firmware × application × layer matrices, an eight-component firmware model
+(Android framework, Oculus Runtime, Platform Service, Store/launcher,
+Account/companion, Updater, System UI, Social/parties), and structured
+diagnostics:
+
+- missing evidence stays `unknown` (or `not_tested` when recorded) and is never
+  collapsed into `broken`;
+- only observations that exactly cover the requested firmware and application
+  can support a claim; partial or generic scope stays `unknown`;
+- `community_reported` evidence is never promoted to `confirmed_working`;
+- unresolved required layers propagate `unknown` to the direct-launch and
+  library/launcher path aggregates, with the library/launcher path including
+  `store_ui`;
+- applications declaring SDK v51 or newer are excluded by the Quest 1
+  support-window hard filter and every layer stays `unknown`.
+
+`questlegacy compatibility` renders both matrices, the component model, and all
+diagnostics as Markdown or JSON; `questlegacy firmware ID` includes the
+component model alongside its existing payload. No application records are
+seeded yet, so the seed application matrix reports `no_applications_registered`
+until `data/applications/*.json` records are added. See
+[`docs/COMPATIBILITY_MATRICES.md`](docs/COMPATIBILITY_MATRICES.md).
+
 ## Evidence model
 
 Every claim stored in the database carries:
@@ -180,6 +210,7 @@ src/questlegacy/
   protocols/     message types, request/response models, schema catalog, traces, reports, redaction
   apk/           container, AXML/manifest, DEX, ELF, engine, SDK/endpoint detectors, reports
   sdk/           release-train registry models, loader, comparison, renderers
+  compatibility/ firmware/application matrices, component model, diagnostics, reports
   testing/       synthetic AXML/DEX/ELF/APK builders and fixture validation
   cli/           argparse entry point and command handlers
 tests/
@@ -196,6 +227,7 @@ docs/
   APK_ANALYZER.md
   SDK_REGISTRY.md
   PROTOCOL_SCHEMAS.md
+  COMPATIBILITY_MATRICES.md
 ```
 
 ## Testing and linting

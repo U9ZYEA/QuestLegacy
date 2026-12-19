@@ -13,6 +13,14 @@ from typing import Any
 
 from ..apk.analyzer import analyze_apk
 from ..apk.report import render_json, render_markdown
+from ..compatibility import (
+    build_application_matrix,
+    build_firmware_components,
+    build_firmware_matrix,
+    component_diagnostics,
+    render_compatibility_json,
+    render_compatibility_markdown,
+)
 from ..database.repository import NotFoundError, QuestLegacyRepository
 from ..database.seed import load_seed_data, seed_repository, validate_references
 from ..errors import UnsupportedError
@@ -123,7 +131,7 @@ def cmd_validate_data(args: argparse.Namespace) -> int:
     print(
         f"OK {len(seed.sources)} sources, {len(seed.firmware)} firmware profiles, "
         f"{len(seed.observations)} observations, {len(seed.sdk_versions)} sdk versions, "
-        f"{len(seed.api_entries)} api entries"
+        f"{len(seed.api_entries)} api entries, {len(seed.applications)} applications"
     )
     return 0
 
@@ -314,6 +322,47 @@ def _firmware_markdown(payload: dict[str, Any]) -> str:
             )
     else:
         lines.append("(no SDK version rows for this release train)")
+    lines.extend(["", "## Firmware component model", ""])
+    component_model = payload["component_model"]
+    if component_model:
+        lines.extend(
+            [
+                "| Component | Presence | Version | Depends on | Evidence | Confidence |",
+                "|---|---|---|---|---|---|",
+            ]
+        )
+        for row in component_model:
+            evidence = (
+                ", ".join(
+                    [
+                        *row.get("observation_ids", []),
+                        *row.get("source_ids", []),
+                    ]
+                )
+                or "-"
+            )
+            lines.append(
+                "| "
+                + " | ".join(
+                    _md_cell(value)
+                    for value in (
+                        row.get("label"),
+                        row.get("presence"),
+                        row.get("version"),
+                        ", ".join(row.get("dependency_labels", [])) or "-",
+                        evidence,
+                        row.get("confidence"),
+                    )
+                )
+                + " |"
+            )
+    else:
+        lines.append("(no component records)")
+    component_diags = payload["component_diagnostics"]
+    if component_diags:
+        lines.extend(["", "## Component diagnostics", ""])
+        for diagnostic in component_diags:
+            lines.append(f"- `{diagnostic['code']}`: {diagnostic['message']}")
     lines.append("")
     return "\n".join(lines)
 
@@ -339,17 +388,72 @@ def cmd_firmware(args: argparse.Namespace) -> int:
             key=lambda row: (row.component.lower(), row.id),
         )
     )
+    profile_components = build_firmware_components(profile)
     payload = {
         "firmware": dataclasses.asdict(profile),
         "source": dataclasses.asdict(source) if source is not None else None,
         "release_train": normalized,
         "components": [dataclasses.asdict(row) for row in components],
+        "component_model": [
+            dataclasses.asdict(record) for record in profile_components
+        ],
+        "component_diagnostics": [
+            dataclasses.asdict(diagnostic)
+            for diagnostic in component_diagnostics(profile, profile_components)
+        ],
     }
     if _select_format(args) == "json":
         output = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     else:
         output = _firmware_markdown(payload)
     _deliver(output, args)
+    return 0
+
+
+def cmd_compatibility(args: argparse.Namespace) -> int:
+    data_dir = resolve_data_dir(args)
+    seed = load_seed_data(data_dir)
+    validate_references(seed)
+
+    firmwares = seed.firmware
+    if args.firmware:
+        requested = args.firmware
+        normalized = normalize_release_train(requested)
+        matched = tuple(row for row in firmwares if row.id in (requested, normalized))
+        if not matched:
+            known = ", ".join(row.id for row in firmwares) or "(none)"
+            raise UnsupportedError(
+                f"unknown firmware profile {requested!r}; available: {known}"
+            )
+        firmwares = matched
+
+    applications = seed.applications
+    if args.app:
+        matched_apps = tuple(
+            row
+            for row in applications
+            if row.id == args.app or row.package_name == args.app
+        )
+        if not matched_apps:
+            known = (
+                ", ".join(f"{row.id} ({row.package_name})" for row in applications)
+                or "(none)"
+            )
+            raise UnsupportedError(
+                f"unknown application {args.app!r}; available: {known}"
+            )
+        applications = matched_apps
+
+    firmware_matrix = build_firmware_matrix(firmwares, seed.observations)
+    application_matrix = build_application_matrix(
+        firmwares, applications, seed.observations
+    )
+    fmt = _select_format(args)
+    if fmt == "json":
+        output = render_compatibility_json(firmware_matrix, application_matrix)
+    else:
+        output = render_compatibility_markdown(firmware_matrix, application_matrix)
+    _deliver(output, args, fmt=fmt)
     return 0
 
 

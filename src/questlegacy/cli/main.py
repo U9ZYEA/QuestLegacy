@@ -118,6 +118,21 @@ def build_parser() -> argparse.ArgumentParser:
     firmware_parser.add_argument("--output", "-o", metavar="PATH")
     firmware_parser.set_defaults(func=commands.cmd_firmware)
 
+    compat_parser = subparsers.add_parser(
+        "compatibility",
+        help="render firmware × app × layer compatibility matrices and diagnostics",
+    )
+    compat_parser.add_argument("--data", metavar="DIR")
+    compat_parser.add_argument(
+        "--firmware", metavar="ID", help="limit to one firmware profile, e.g. v28"
+    )
+    compat_parser.add_argument(
+        "--app", metavar="ID", help="limit to one application id or package name"
+    )
+    compat_parser.add_argument("--format", choices=["md", "json"], default=None)
+    compat_parser.add_argument("--output", "-o", metavar="PATH")
+    compat_parser.set_defaults(func=commands.cmd_compatibility)
+
     schemas_parser = subparsers.add_parser(
         "protocol-schemas", help="show the documented protocol schema catalog"
     )

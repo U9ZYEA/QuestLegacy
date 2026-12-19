@@ -12,7 +12,7 @@ from ..research.sources import Source
 from ..research.validation import check_fields, require_text
 from ..sdk.models import ApiEntry, SdkVersion
 from ..sdk.registry import load_sdk_registry
-from .models import Firmware
+from .models import Application, Firmware
 from .repository import ConflictError, QuestLegacyRepository
 
 _REGISTER_FIELDS = frozenset({"register_version", "sources", "observations"})
@@ -23,6 +23,7 @@ class SeedData:
     sources: tuple[Source, ...]
     firmware: tuple[Firmware, ...]
     observations: tuple[Observation, ...]
+    applications: tuple[Application, ...] = ()
     sdk_versions: tuple[SdkVersion, ...] = ()
     api_entries: tuple[ApiEntry, ...] = ()
 
@@ -33,6 +34,8 @@ class SeedReport:
     sources_skipped: int = 0
     firmware_added: int = 0
     firmware_skipped: int = 0
+    applications_added: int = 0
+    applications_skipped: int = 0
     observations_added: int = 0
     observations_skipped: int = 0
     sdk_versions_added: int = 0
@@ -45,6 +48,7 @@ class SeedReport:
         return (
             self.sources_added
             + self.firmware_added
+            + self.applications_added
             + self.observations_added
             + self.sdk_versions_added
             + self.api_entries_added
@@ -55,6 +59,7 @@ class SeedReport:
         return (
             self.sources_skipped
             + self.firmware_skipped
+            + self.applications_skipped
             + self.observations_skipped
             + self.sdk_versions_skipped
             + self.api_entries_skipped
@@ -86,6 +91,25 @@ def _load_firmware_profiles(directory: Path) -> list[Firmware]:
             raise MalformedInputError(f"{path}: duplicate firmware id {firmware.id!r}")
         seen.add(firmware.id)
         result.append(firmware)
+    return result
+
+
+def _load_applications(directory: Path) -> list[Application]:
+    if not directory.is_dir():
+        return []
+    result: list[Application] = []
+    seen: set[str] = set()
+    for path in sorted(directory.glob("*.json")):
+        try:
+            application = Application.from_dict(_read_json(path))
+        except Exception as exc:
+            raise MalformedInputError(f"{path}: {exc}") from exc
+        if application.id in seen:
+            raise MalformedInputError(
+                f"{path}: duplicate application id {application.id!r}"
+            )
+        seen.add(application.id)
+        result.append(application)
     return result
 
 
@@ -148,12 +172,14 @@ def load_seed_data(data_dir: str | Path) -> SeedData:
     if not root.is_dir():
         raise MalformedInputError(f"data directory not found: {root}")
     firmware = _load_firmware_profiles(root / "firmware_profiles")
+    applications = _load_applications(root / "applications")
     sources, observations = _load_observation_registers(root / "observations")
     registry = load_sdk_registry(root)
     return SeedData(
         sources=tuple(sources),
         firmware=tuple(firmware),
         observations=tuple(observations),
+        applications=tuple(applications),
         sdk_versions=registry.sdk_versions,
         api_entries=registry.api_entries,
     )
@@ -163,7 +189,14 @@ def validate_references(seed: SeedData) -> None:
     """Every record must point at a source (and record) present in the seed."""
     source_ids = {source.id for source in seed.sources}
     firmware_ids = {firmware.id for firmware in seed.firmware}
+    application_ids = {application.id for application in seed.applications}
     sdk_version_ids = {row.id for row in seed.sdk_versions}
+    for application in seed.applications:
+        if application.source_id not in source_ids:
+            raise MalformedInputError(
+                f"application {application.id}: unknown source_id "
+                f"{application.source_id!r}"
+            )
     for observation in seed.observations:
         if observation.source_id not in source_ids:
             raise MalformedInputError(
@@ -176,6 +209,10 @@ def validate_references(seed: SeedData) -> None:
             raise MalformedInputError(
                 f"observation {observation.id}: unknown firmware_id "
                 f"{observation.firmware_id!r}"
+            )
+        if observation.app_id is not None and observation.app_id not in application_ids:
+            raise MalformedInputError(
+                f"observation {observation.id}: unknown app_id {observation.app_id!r}"
             )
     for version in seed.sdk_versions:
         if version.source_id not in source_ids:
@@ -219,6 +256,14 @@ def seed_repository(
         except ConflictError:
             firmware_skipped += 1
 
+    applications_added = applications_skipped = 0
+    for application in seed.applications:
+        try:
+            repository.add_application(application)
+            applications_added += 1
+        except ConflictError:
+            applications_skipped += 1
+
     observations_added = observations_skipped = 0
     for observation in seed.observations:
         try:
@@ -248,6 +293,8 @@ def seed_repository(
         sources_skipped=sources_skipped,
         firmware_added=firmware_added,
         firmware_skipped=firmware_skipped,
+        applications_added=applications_added,
+        applications_skipped=applications_skipped,
         observations_added=observations_added,
         observations_skipped=observations_skipped,
         sdk_versions_added=sdk_versions_added,

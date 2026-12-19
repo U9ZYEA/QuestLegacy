@@ -145,6 +145,66 @@ class Application:
         if self.release_date is not None:
             require_iso_date(self.release_date, f"{context}.release_date")
 
+    @classmethod
+    def from_dict(cls, data: object) -> Application:
+        label = "application"
+        if isinstance(data, Mapping) and isinstance(data.get("id"), str):
+            label = f"application {data['id']}"
+        fields = check_fields(
+            data,
+            frozenset(
+                {
+                    "id",
+                    "package_name",
+                    "name",
+                    "version_name",
+                    "version_code",
+                    "release_date",
+                    "engine",
+                    "engine_version",
+                    "sdk_family",
+                    "sdk_version",
+                    "min_sdk",
+                    "target_sdk",
+                    "source_id",
+                    "confidence",
+                    "notes",
+                }
+            ),
+            label,
+        )
+        return cls(
+            id=require_id(required(fields, "id", label), f"{label}.id"),
+            package_name=require_id(
+                required(fields, "package_name", label), f"{label}.package_name"
+            ),
+            name=optional_text(fields.get("name"), f"{label}.name"),
+            version_name=optional_text(
+                fields.get("version_name"), f"{label}.version_name"
+            ),
+            version_code=fields.get("version_code"),  # type: ignore[arg-type]
+            release_date=optional_text(
+                fields.get("release_date"), f"{label}.release_date"
+            ),
+            engine=optional_text(fields.get("engine"), f"{label}.engine"),
+            engine_version=optional_text(
+                fields.get("engine_version"), f"{label}.engine_version"
+            ),
+            sdk_family=optional_text(fields.get("sdk_family"), f"{label}.sdk_family"),
+            sdk_version=optional_text(
+                fields.get("sdk_version"), f"{label}.sdk_version"
+            ),
+            min_sdk=fields.get("min_sdk"),  # type: ignore[arg-type]
+            target_sdk=fields.get("target_sdk"),  # type: ignore[arg-type]
+            source_id=require_id(
+                required(fields, "source_id", label), f"{label}.source_id"
+            ),
+            confidence=parse_enum(
+                Confidence, required(fields, "confidence", label), f"{label}.confidence"
+            ),
+            notes=optional_text(fields.get("notes"), f"{label}.notes"),
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class ServiceRecord:

@@ -1,0 +1,91 @@
+"""Compatibility matrices, component models, and diagnostics."""
+
+from ..research.confidence import Layer, Result
+from .application_matrix import (
+    SDK_V51_DROP_MAJOR,
+    ApplicationMatrix,
+    ApplicationMatrixRow,
+    build_application_matrix,
+    parse_sdk_major,
+)
+from .diagnostics import Diagnostic, DiagnosticCode
+from .firmware_matrix import (
+    EvidenceScope,
+    FirmwareMatrix,
+    FirmwareMatrixRow,
+    LaunchPathStatus,
+    MatrixCell,
+    build_firmware_matrix,
+    build_launch_paths,
+    evaluate_cell,
+    is_unresolved,
+    propagate_status,
+)
+from .layers import (
+    COMPONENT_LABELS,
+    COMPONENT_ORDER,
+    DIRECT_LAUNCH_LAYERS,
+    FIRMWARE_COMPONENT_DEPENDENCIES,
+    LIBRARY_LAUNCHER_LAYERS,
+    MATRIX_LAYERS,
+    ComponentPresence,
+    FirmwareComponent,
+    LaunchPath,
+    component_label,
+    launch_path_label,
+    launch_path_layers,
+)
+from .profiles import (
+    FirmwareComponentRecord,
+    build_firmware_components,
+    component_diagnostics,
+)
+from .report import (
+    COMPATIBILITY_LIMITATIONS,
+    COMPATIBILITY_SCHEMA_VERSION,
+    compatibility_to_dict,
+    render_compatibility_json,
+    render_compatibility_markdown,
+)
+
+__all__ = [
+    "COMPATIBILITY_LIMITATIONS",
+    "COMPATIBILITY_SCHEMA_VERSION",
+    "COMPONENT_LABELS",
+    "COMPONENT_ORDER",
+    "DIRECT_LAUNCH_LAYERS",
+    "FIRMWARE_COMPONENT_DEPENDENCIES",
+    "LIBRARY_LAUNCHER_LAYERS",
+    "MATRIX_LAYERS",
+    "SDK_V51_DROP_MAJOR",
+    "ApplicationMatrix",
+    "ApplicationMatrixRow",
+    "ComponentPresence",
+    "Diagnostic",
+    "DiagnosticCode",
+    "EvidenceScope",
+    "FirmwareComponent",
+    "FirmwareComponentRecord",
+    "FirmwareMatrix",
+    "FirmwareMatrixRow",
+    "LaunchPath",
+    "LaunchPathStatus",
+    "Layer",
+    "MatrixCell",
+    "Result",
+    "build_application_matrix",
+    "build_firmware_components",
+    "build_firmware_matrix",
+    "build_launch_paths",
+    "compatibility_to_dict",
+    "component_diagnostics",
+    "component_label",
+    "evaluate_cell",
+    "is_unresolved",
+    "launch_path_label",
+    "launch_path_layers",
+    "parse_sdk_major",
+    "propagate_status",
+    "render_compatibility_json",
+    "render_compatibility_markdown",
+]
