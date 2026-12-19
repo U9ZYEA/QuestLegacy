@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Generated research data — rebuild from fixtures, never commit
+*.db
+*.sqlite
+*.sqlite3
+
+# Local artifacts and secrets — never commit
+*.apk
+*.idsig
+*.ab
+*.log
+prefs_db
+.env
+hosts.json
+tokens*
+*_token.*
