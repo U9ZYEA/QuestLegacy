@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from questlegacy.cli.main import main
+from questlegacy.testing.synthetic import SYNTHETIC_TOKEN, build_synthetic_apk
 
 
 def _seed_db(db_path: Path, data_dir: Path) -> None:
@@ -166,3 +167,54 @@ def test_environment_variable_sets_db_path(
     assert main(["--json", "database", "stats"]) == 0
     stats = json.loads(capsys.readouterr().out)
     assert stats["observations"] == 14
+
+
+def test_analyze_command_markdown_stdout(tmp_path: Path, capsys) -> None:
+    apk = tmp_path / "synthetic.apk"
+    apk.write_bytes(build_synthetic_apk())
+    assert main(["analyze", str(apk)]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("# APK Analysis: synthetic.apk")
+    assert "## Manifest" in out
+    assert "## Platform SDK indicators" in out
+    assert "## Limitations" in out
+    assert "com.example.synthetic.game" in out
+    assert SYNTHETIC_TOKEN not in out
+
+
+def test_report_command_json_and_output_file(tmp_path: Path, capsys) -> None:
+    apk = tmp_path / "synthetic.apk"
+    apk.write_bytes(build_synthetic_apk())
+    assert main(["report", str(apk), "--format", "json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["artifact"]["file_name"] == "synthetic.apk"
+    assert data["manifest"]["package"] == "com.example.synthetic.game"
+
+    output = tmp_path / "report.md"
+    assert main(["analyze", str(apk), "--format", "md", "--output", str(output)]) == 0
+    assert capsys.readouterr().out == ""
+    assert output.read_text(encoding="utf-8").startswith("# APK Analysis")
+
+
+def test_analyze_malformed_input_exits_2(tmp_path: Path, capsys) -> None:
+    bad = tmp_path / "bad.apk"
+    bad.write_bytes(b"not a zip archive")
+    assert main(["analyze", str(bad)]) == 2
+    assert "not a readable zip" in capsys.readouterr().err
+
+
+def test_validate_fixtures_command(capsys) -> None:
+    assert main(["validate-fixtures"]) == 0
+    out = capsys.readouterr().out
+    assert "fixture checks passed" in out
+    assert "FAIL" not in out
+
+
+def test_list_apps_command(tmp_path: Path, data_dir: Path, capsys) -> None:
+    db_path = tmp_path / "ql.db"
+    _seed_db(db_path, data_dir)
+    capsys.readouterr()
+    assert main(["--db", str(db_path), "--json", "database", "list-apps"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert main(["--db", str(db_path), "database", "list-apps"]) == 0
+    assert "(no rows)" in capsys.readouterr().out

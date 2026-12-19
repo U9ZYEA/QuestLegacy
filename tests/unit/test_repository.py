@@ -164,6 +164,9 @@ def test_application_and_service_roundtrip(repo: QuestLegacyRepository) -> None:
     repo.add_service(service)
     assert repo.stats()["applications"] == 1
     assert repo.stats()["services"] == 1
+    assert repo.list_applications() == [application]
+    assert repo.get_application("A-001") == application
+    assert repo.get_application("A-404") is None
     repo.add_observation(make_observation(app_id="A-001"))
     assert [o.app_id for o in repo.list_observations(app_id="A-001")] == ["A-001"]
 

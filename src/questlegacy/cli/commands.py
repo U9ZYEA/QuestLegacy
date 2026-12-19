@@ -11,9 +11,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from ..apk.analyzer import analyze_apk
+from ..apk.report import render_json, render_markdown
 from ..database.repository import NotFoundError, QuestLegacyRepository
 from ..database.seed import load_seed_data, seed_repository, validate_references
 from ..research.confidence import Confidence, Layer, Result, parse_enum
+from ..testing.validation import validate_fixtures
 
 log = logging.getLogger("questlegacy.cli")
 
@@ -154,6 +157,46 @@ def cmd_list_changes(args: argparse.Namespace) -> int:
         rows = _rows(repository.list_changes(limit=args.limit))
     _emit(rows, as_json=args.json)
     return 0
+
+
+def cmd_list_apps(args: argparse.Namespace) -> int:
+    path = resolve_db_path(args)
+    _require_existing_db(path)
+    with QuestLegacyRepository.open(path) as repository:
+        rows = _rows(repository.list_applications())
+    _emit(rows, as_json=args.json)
+    return 0
+
+
+def _render_analysis_report(args: argparse.Namespace) -> int:
+    analysis = analyze_apk(args.apk)
+    fmt = args.format or ("json" if args.json else "md")
+    if fmt == "json":
+        output = render_json(analysis)
+    else:
+        output = render_markdown(analysis)
+    if args.output:
+        Path(args.output).write_text(output, encoding="utf-8")
+        log.info("report written path=%s format=%s", args.output, fmt)
+    else:
+        print(output, end="")
+    return 0
+
+
+cmd_analyze = _render_analysis_report
+cmd_report = _render_analysis_report
+
+
+def cmd_validate_fixtures(_args: argparse.Namespace) -> int:
+    results = validate_fixtures()
+    failed = 0
+    for result in results:
+        status = "OK" if result.ok else "FAIL"
+        print(f"{status} {result.name}: {result.detail}")
+        if not result.ok:
+            failed += 1
+    print(f"{len(results) - failed}/{len(results)} fixture checks passed")
+    return 0 if failed == 0 else 1
 
 
 def cmd_stats(args: argparse.Namespace) -> int:

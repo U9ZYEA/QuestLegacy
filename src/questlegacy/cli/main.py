@@ -68,6 +68,28 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate_parser.set_defaults(func=commands.cmd_validate_data)
 
+    analyze_parser = subparsers.add_parser(
+        "analyze", help="statically analyze an APK (read-only, no extraction)"
+    )
+    analyze_parser.add_argument("apk", metavar="APK")
+    analyze_parser.add_argument("--format", choices=["md", "json"], default=None)
+    analyze_parser.add_argument("--output", "-o", metavar="PATH")
+    analyze_parser.set_defaults(func=commands.cmd_analyze)
+
+    report_parser = subparsers.add_parser(
+        "report", help="render an analysis report for an APK"
+    )
+    report_parser.add_argument("apk", metavar="APK")
+    report_parser.add_argument("--format", choices=["md", "json"], default=None)
+    report_parser.add_argument("--output", "-o", metavar="PATH")
+    report_parser.set_defaults(func=commands.cmd_report)
+
+    fixtures_parser = subparsers.add_parser(
+        "validate-fixtures",
+        help="run the built-in synthetic fixture and malformed-input checks",
+    )
+    fixtures_parser.set_defaults(func=commands.cmd_validate_fixtures)
+
     db_parser = subparsers.add_parser("database", help="query the evidence database")
     db_sub = db_parser.add_subparsers(dest="database_command", required=True)
 
@@ -76,6 +98,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     db_sub.add_parser("list-firmware", help="list firmware profiles").set_defaults(
         func=commands.cmd_list_firmware
+    )
+    db_sub.add_parser("list-apps", help="list application records").set_defaults(
+        func=commands.cmd_list_apps
     )
     db_sub.add_parser("stats", help="row counts per table").set_defaults(
         func=commands.cmd_stats

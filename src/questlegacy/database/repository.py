@@ -87,6 +87,26 @@ def _firmware_from_row(row: sqlite3.Row) -> Firmware:
     )
 
 
+def _application_from_row(row: sqlite3.Row) -> Application:
+    return Application(
+        id=row["id"],
+        package_name=row["package_name"],
+        source_id=row["source_id"],
+        confidence=Confidence(row["confidence"]),
+        name=row["name"],
+        version_name=row["version_name"],
+        version_code=row["version_code"],
+        release_date=row["release_date"],
+        engine=row["engine"],
+        engine_version=row["engine_version"],
+        sdk_family=row["sdk_family"],
+        sdk_version=row["sdk_version"],
+        min_sdk=row["min_sdk"],
+        target_sdk=row["target_sdk"],
+        notes=row["notes"],
+    )
+
+
 def _observation_from_row(row: sqlite3.Row) -> Observation:
     return Observation(
         id=row["id"],
@@ -249,6 +269,16 @@ class QuestLegacyRepository:
             )
         except sqlite3.IntegrityError as exc:
             _raise_integrity(exc, "application", application.id)
+
+    def list_applications(self) -> list[Application]:
+        rows = self._conn.execute("SELECT * FROM applications ORDER BY id").fetchall()
+        return [_application_from_row(row) for row in rows]
+
+    def get_application(self, application_id: str) -> Application | None:
+        row = self._conn.execute(
+            "SELECT * FROM applications WHERE id = ?", (application_id,)
+        ).fetchone()
+        return _application_from_row(row) if row else None
 
     def add_service(self, service: ServiceRecord) -> None:
         self._require("sources", service.source_id, "source")
