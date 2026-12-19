@@ -25,14 +25,18 @@ def test_seed_command_reports_counts(tmp_path: Path, data_dir: Path, capsys) -> 
     capsys.readouterr()
     assert main(["--db", str(db_path), "seed", "--data", str(data_dir)]) == 0
     report = json.loads(capsys.readouterr().out)
-    assert report["sources_added"] == 20
+    assert report["sources_added"] == 22
     assert report["firmware_added"] == 1
     assert report["observations_added"] == 14
+    assert report["sdk_versions_added"] == 24
+    assert report["api_entries_added"] == 46
 
     assert main(["--db", str(db_path), "seed", "--data", str(data_dir)]) == 0
     second = json.loads(capsys.readouterr().out)
     assert second["sources_added"] == 0
     assert second["observations_skipped"] == 14
+    assert second["sdk_versions_skipped"] == 24
+    assert second["api_entries_skipped"] == 46
 
 
 def test_list_sources_json(tmp_path: Path, data_dir: Path, capsys) -> None:
@@ -41,7 +45,7 @@ def test_list_sources_json(tmp_path: Path, data_dir: Path, capsys) -> None:
     capsys.readouterr()
     assert main(["--db", str(db_path), "--json", "database", "list-sources"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert len(rows) == 20
+    assert len(rows) == 22
     assert rows[0]["id"] == "S-01"
 
 
@@ -107,7 +111,9 @@ def test_list_firmware_and_stats(tmp_path: Path, data_dir: Path, capsys) -> None
     assert main(["--db", str(db_path), "--json", "database", "stats"]) == 0
     stats = json.loads(capsys.readouterr().out)
     assert stats["observations"] == 14
-    assert stats["sources"] == 20
+    assert stats["sources"] == 22
+    assert stats["sdk_versions"] == 24
+    assert stats["api_entries"] == 46
 
 
 def test_list_changes(tmp_path: Path, data_dir: Path, capsys) -> None:
@@ -133,7 +139,7 @@ def test_missing_database_is_reported_without_creating_one(
 def test_validate_data_ok(data_dir: Path, capsys) -> None:
     assert main(["validate-data", "--data", str(data_dir)]) == 0
     out = capsys.readouterr().out
-    assert "OK 20 sources, 1 firmware profiles, 14 observations" in out
+    assert "OK 22 sources, 1 firmware profiles, 14 observations" in out
 
 
 def test_validate_data_reports_broken_fixture(tmp_path: Path, capsys) -> None:

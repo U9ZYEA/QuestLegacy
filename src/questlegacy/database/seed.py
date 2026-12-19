@@ -10,6 +10,8 @@ from ..errors import MalformedInputError
 from ..research.observations import Observation
 from ..research.sources import Source
 from ..research.validation import check_fields, require_text
+from ..sdk.models import ApiEntry, SdkVersion
+from ..sdk.registry import load_sdk_registry
 from .models import Firmware
 from .repository import ConflictError, QuestLegacyRepository
 
@@ -21,6 +23,8 @@ class SeedData:
     sources: tuple[Source, ...]
     firmware: tuple[Firmware, ...]
     observations: tuple[Observation, ...]
+    sdk_versions: tuple[SdkVersion, ...] = ()
+    api_entries: tuple[ApiEntry, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,14 +35,30 @@ class SeedReport:
     firmware_skipped: int = 0
     observations_added: int = 0
     observations_skipped: int = 0
+    sdk_versions_added: int = 0
+    sdk_versions_skipped: int = 0
+    api_entries_added: int = 0
+    api_entries_skipped: int = 0
 
     @property
     def total_added(self) -> int:
-        return self.sources_added + self.firmware_added + self.observations_added
+        return (
+            self.sources_added
+            + self.firmware_added
+            + self.observations_added
+            + self.sdk_versions_added
+            + self.api_entries_added
+        )
 
     @property
     def total_skipped(self) -> int:
-        return self.sources_skipped + self.firmware_skipped + self.observations_skipped
+        return (
+            self.sources_skipped
+            + self.firmware_skipped
+            + self.observations_skipped
+            + self.sdk_versions_skipped
+            + self.api_entries_skipped
+        )
 
 
 def _read_json(path: Path) -> object:
@@ -129,17 +149,21 @@ def load_seed_data(data_dir: str | Path) -> SeedData:
         raise MalformedInputError(f"data directory not found: {root}")
     firmware = _load_firmware_profiles(root / "firmware_profiles")
     sources, observations = _load_observation_registers(root / "observations")
+    registry = load_sdk_registry(root)
     return SeedData(
         sources=tuple(sources),
         firmware=tuple(firmware),
         observations=tuple(observations),
+        sdk_versions=registry.sdk_versions,
+        api_entries=registry.api_entries,
     )
 
 
 def validate_references(seed: SeedData) -> None:
-    """Every observation must point at a source (and firmware) in the seed."""
+    """Every record must point at a source (and record) present in the seed."""
     source_ids = {source.id for source in seed.sources}
     firmware_ids = {firmware.id for firmware in seed.firmware}
+    sdk_version_ids = {row.id for row in seed.sdk_versions}
     for observation in seed.observations:
         if observation.source_id not in source_ids:
             raise MalformedInputError(
@@ -152,6 +176,23 @@ def validate_references(seed: SeedData) -> None:
             raise MalformedInputError(
                 f"observation {observation.id}: unknown firmware_id "
                 f"{observation.firmware_id!r}"
+            )
+    for version in seed.sdk_versions:
+        if version.source_id not in source_ids:
+            raise MalformedInputError(
+                f"sdk_version {version.id}: unknown source_id {version.source_id!r}"
+            )
+    for entry in seed.api_entries:
+        if entry.source_id not in source_ids:
+            raise MalformedInputError(
+                f"api_entry {entry.id}: unknown source_id {entry.source_id!r}"
+            )
+        if (
+            entry.sdk_version_id is not None
+            and entry.sdk_version_id not in sdk_version_ids
+        ):
+            raise MalformedInputError(
+                f"api_entry {entry.id}: unknown sdk_version_id {entry.sdk_version_id!r}"
             )
 
 
@@ -186,6 +227,22 @@ def seed_repository(
         except ConflictError:
             observations_skipped += 1
 
+    sdk_versions_added = sdk_versions_skipped = 0
+    for version in seed.sdk_versions:
+        try:
+            repository.add_sdk_version(version)
+            sdk_versions_added += 1
+        except ConflictError:
+            sdk_versions_skipped += 1
+
+    api_entries_added = api_entries_skipped = 0
+    for entry in seed.api_entries:
+        try:
+            repository.add_api_entry(entry)
+            api_entries_added += 1
+        except ConflictError:
+            api_entries_skipped += 1
+
     report = SeedReport(
         sources_added=sources_added,
         sources_skipped=sources_skipped,
@@ -193,6 +250,10 @@ def seed_repository(
         firmware_skipped=firmware_skipped,
         observations_added=observations_added,
         observations_skipped=observations_skipped,
+        sdk_versions_added=sdk_versions_added,
+        sdk_versions_skipped=sdk_versions_skipped,
+        api_entries_added=api_entries_added,
+        api_entries_skipped=api_entries_skipped,
     )
     if report.total_added:
         repository.log_change(summary)

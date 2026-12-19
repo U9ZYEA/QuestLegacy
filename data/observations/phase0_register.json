@@ -180,6 +180,24 @@
       "accessed_at": "2026-12-18",
       "reliability": "low_medium",
       "notes": "Community guide; describes Radium accounts and Quest build download via Discord. Firmware and build version not stated."
+    },
+    {
+      "id": "S-21",
+      "url": "https://developer.oculus.com/blog/oculus-developer-release-notes-v23",
+      "title": "Oculus Developer Release Notes: v23",
+      "publisher": "Oculus / Meta",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Platform, Mobile, and Unity/Unreal integration component versions and API changes for v23."
+    },
+    {
+      "id": "S-22",
+      "url": "https://developer.oculus.com/blog/oculus-developer-release-notes-v39",
+      "title": "Oculus Developer Release Notes: v39",
+      "publisher": "Oculus / Meta",
+      "accessed_at": "2026-12-18",
+      "reliability": "high",
+      "notes": "Unity Integration v39 bundle versions, deprecations, and minimum Android API Level 29."
     }
   ],
   "observations": [

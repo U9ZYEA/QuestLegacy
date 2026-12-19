@@ -15,3 +15,7 @@ class EvidenceViolation(QuestLegacyError, ValueError):
 
 class MalformedInputError(QuestLegacyError):
     """A seed file or supplied artifact could not be parsed."""
+
+
+class UnsupportedError(QuestLegacyError):
+    """The request named a release train or mode the registry does not cover."""

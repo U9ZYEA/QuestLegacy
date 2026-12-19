@@ -15,7 +15,17 @@ from ..apk.analyzer import analyze_apk
 from ..apk.report import render_json, render_markdown
 from ..database.repository import NotFoundError, QuestLegacyRepository
 from ..database.seed import load_seed_data, seed_repository, validate_references
+from ..errors import UnsupportedError
 from ..research.confidence import Confidence, Layer, Result, parse_enum
+from ..sdk import (
+    compare_trains,
+    load_sdk_registry,
+    render_comparison_json,
+    render_comparison_markdown,
+    render_registry_json,
+    render_registry_markdown,
+)
+from ..sdk.models import normalize_release_train
 from ..testing.validation import validate_fixtures
 
 log = logging.getLogger("questlegacy.cli")
@@ -105,7 +115,8 @@ def cmd_validate_data(args: argparse.Namespace) -> int:
     validate_references(seed)
     print(
         f"OK {len(seed.sources)} sources, {len(seed.firmware)} firmware profiles, "
-        f"{len(seed.observations)} observations"
+        f"{len(seed.observations)} observations, {len(seed.sdk_versions)} sdk versions, "
+        f"{len(seed.api_entries)} api entries"
     )
     return 0
 
@@ -164,6 +175,171 @@ def cmd_list_apps(args: argparse.Namespace) -> int:
     _require_existing_db(path)
     with QuestLegacyRepository.open(path) as repository:
         rows = _rows(repository.list_applications())
+    _emit(rows, as_json=args.json)
+    return 0
+
+
+def _select_format(args: argparse.Namespace) -> str:
+    return args.format or ("json" if args.json else "md")
+
+
+def _deliver(output: str, args: argparse.Namespace, *, fmt: str | None = None) -> None:
+    if getattr(args, "output", None):
+        Path(args.output).write_text(output, encoding="utf-8")
+        log.info(
+            "report written path=%s format=%s", args.output, fmt or _select_format(args)
+        )
+    else:
+        print(output, end="")
+
+
+def cmd_inspect_sdk(args: argparse.Namespace) -> int:
+    registry = load_sdk_registry(resolve_data_dir(args))
+    fmt = _select_format(args)
+    if fmt == "json":
+        output = render_registry_json(registry, train=args.train)
+    else:
+        output = render_registry_markdown(registry, train=args.train)
+    _deliver(output, args, fmt=fmt)
+    return 0
+
+
+def cmd_compare_sdk(args: argparse.Namespace) -> int:
+    registry = load_sdk_registry(resolve_data_dir(args))
+    comparison = compare_trains(registry, args.old, args.new)
+    fmt = _select_format(args)
+    if fmt == "json":
+        output = render_comparison_json(comparison)
+    else:
+        output = render_comparison_markdown(comparison)
+    _deliver(output, args, fmt=fmt)
+    return 0
+
+
+def _md_cell(value: object) -> str:
+    text = "-" if value is None else str(value)
+    return text.replace("|", "\\|").replace("\n", " ")
+
+
+def _firmware_markdown(payload: dict[str, Any]) -> str:
+    firmware = payload["firmware"]
+    source = payload["source"]
+    components = payload["components"]
+    lines = [
+        f"# Firmware Profile: {firmware['id']}",
+        "",
+        "| Field | Value |",
+        "|---|---|",
+    ]
+    for key in (
+        "codename",
+        "version",
+        "runtime_version",
+        "android_version",
+        "build_fingerprint",
+        "build_date",
+        "source_id",
+        "confidence",
+        "notes",
+    ):
+        lines.append(f"| {key} | {_md_cell(firmware.get(key))} |")
+    lines.extend(["", "## Source", ""])
+    if source:
+        lines.append(f"- `{source['id']}`: {source['title']} — {source['url']}")
+        lines.append(
+            f"- Publisher: {source.get('publisher') or '-'}; reliability: "
+            f"{source['reliability']}; accessed: {source['accessed_at']}"
+        )
+    else:
+        lines.append(
+            f"- Source `{firmware['source_id']}` not found in the seed register."
+        )
+    lines.extend(
+        [
+            "",
+            f"## SDK components for release train {payload['release_train']}",
+            "",
+        ]
+    )
+    if components:
+        lines.extend(
+            [
+                "| Component | Version label | Internal version | Release date | Source | Confidence |",
+                "|---|---|---|---|---|---|",
+            ]
+        )
+        for row in components:
+            lines.append(
+                "| "
+                + " | ".join(
+                    _md_cell(row.get(key))
+                    for key in (
+                        "component",
+                        "version_label",
+                        "internal_version",
+                        "release_date",
+                        "source_id",
+                        "confidence",
+                    )
+                )
+                + " |"
+            )
+    else:
+        lines.append("(no SDK version rows for this release train)")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def cmd_firmware(args: argparse.Namespace) -> int:
+    data_dir = resolve_data_dir(args)
+    seed = load_seed_data(data_dir)
+    validate_references(seed)
+    requested = args.firmware_id
+    normalized = normalize_release_train(requested)
+    profile = next(
+        (row for row in seed.firmware if row.id in (requested, normalized)), None
+    )
+    if profile is None:
+        known = ", ".join(row.id for row in seed.firmware) or "(none)"
+        raise UnsupportedError(
+            f"unknown firmware profile {requested!r}; available: {known}"
+        )
+    source = next((row for row in seed.sources if row.id == profile.source_id), None)
+    components = tuple(
+        sorted(
+            (row for row in seed.sdk_versions if row.release_train == normalized),
+            key=lambda row: (row.component.lower(), row.id),
+        )
+    )
+    payload = {
+        "firmware": dataclasses.asdict(profile),
+        "source": dataclasses.asdict(source) if source is not None else None,
+        "release_train": normalized,
+        "components": [dataclasses.asdict(row) for row in components],
+    }
+    if _select_format(args) == "json":
+        output = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    else:
+        output = _firmware_markdown(payload)
+    _deliver(output, args)
+    return 0
+
+
+def cmd_list_sdk_versions(args: argparse.Namespace) -> int:
+    path = resolve_db_path(args)
+    _require_existing_db(path)
+    train = normalize_release_train(args.train) if args.train else None
+    with QuestLegacyRepository.open(path) as repository:
+        rows = _rows(repository.list_sdk_versions(release_train=train))
+    _emit(rows, as_json=args.json)
+    return 0
+
+
+def cmd_list_api_entries(args: argparse.Namespace) -> int:
+    path = resolve_db_path(args)
+    _require_existing_db(path)
+    with QuestLegacyRepository.open(path) as repository:
+        rows = _rows(repository.list_api_entries(sdk_version_id=args.version))
     _emit(rows, as_json=args.json)
     return 0
 

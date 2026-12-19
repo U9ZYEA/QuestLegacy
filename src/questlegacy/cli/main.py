@@ -7,7 +7,7 @@ import logging
 import sys
 from collections.abc import Sequence
 
-from ..errors import QuestLegacyError
+from ..errors import QuestLegacyError, UnsupportedError
 from ..research.confidence import Confidence, Layer, Result
 from . import commands
 
@@ -84,6 +84,40 @@ def build_parser() -> argparse.ArgumentParser:
     report_parser.add_argument("--output", "-o", metavar="PATH")
     report_parser.set_defaults(func=commands.cmd_report)
 
+    inspect_parser = subparsers.add_parser(
+        "inspect-sdk", help="dump the evidence-backed SDK release-train registry"
+    )
+    inspect_parser.add_argument("--data", metavar="DIR")
+    inspect_parser.add_argument(
+        "--train", metavar="TRAIN", help="limit output to one release train (e.g. v31)"
+    )
+    inspect_parser.add_argument("--format", choices=["md", "json"], default=None)
+    inspect_parser.add_argument("--output", "-o", metavar="PATH")
+    inspect_parser.set_defaults(func=commands.cmd_inspect_sdk)
+
+    compare_parser = subparsers.add_parser(
+        "compare-sdk", help="compare documented API entries between two release trains"
+    )
+    compare_parser.add_argument(
+        "old", metavar="OLD", help="older release train, e.g. 31"
+    )
+    compare_parser.add_argument(
+        "new", metavar="NEW", help="newer release train, e.g. 39"
+    )
+    compare_parser.add_argument("--data", metavar="DIR")
+    compare_parser.add_argument("--format", choices=["md", "json"], default=None)
+    compare_parser.add_argument("--output", "-o", metavar="PATH")
+    compare_parser.set_defaults(func=commands.cmd_compare_sdk)
+
+    firmware_parser = subparsers.add_parser(
+        "firmware", help="show a firmware profile and its release-train SDK components"
+    )
+    firmware_parser.add_argument("firmware_id", metavar="ID", help="e.g. v28")
+    firmware_parser.add_argument("--data", metavar="DIR")
+    firmware_parser.add_argument("--format", choices=["md", "json"], default=None)
+    firmware_parser.add_argument("--output", "-o", metavar="PATH")
+    firmware_parser.set_defaults(func=commands.cmd_firmware)
+
     fixtures_parser = subparsers.add_parser(
         "validate-fixtures",
         help="run the built-in synthetic fixture and malformed-input checks",
@@ -102,6 +136,16 @@ def build_parser() -> argparse.ArgumentParser:
     db_sub.add_parser("list-apps", help="list application records").set_defaults(
         func=commands.cmd_list_apps
     )
+    sdk_versions_parser = db_sub.add_parser(
+        "list-sdk-versions", help="list SDK release-train version rows"
+    )
+    sdk_versions_parser.add_argument("--train", metavar="TRAIN")
+    sdk_versions_parser.set_defaults(func=commands.cmd_list_sdk_versions)
+    api_entries_parser = db_sub.add_parser(
+        "list-api-entries", help="list documented SDK API entries"
+    )
+    api_entries_parser.add_argument("--version", metavar="SDK_VERSION_ID")
+    api_entries_parser.set_defaults(func=commands.cmd_list_api_entries)
     db_sub.add_parser("stats", help="row counts per table").set_defaults(
         func=commands.cmd_stats
     )
@@ -135,6 +179,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     _configure_logging(args.verbose)
     try:
         return int(args.func(args))
+    except UnsupportedError as exc:
+        log.error("%s", exc)
+        return 3
     except QuestLegacyError as exc:
         log.error("%s", exc)
         return 2

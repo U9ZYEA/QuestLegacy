@@ -197,6 +197,8 @@ def test_stats_counts_all_tables(repo: QuestLegacyRepository) -> None:
         "applications",
         "services",
         "observations",
+        "sdk_versions",
+        "api_entries",
         "research_changes",
     }
     assert all(count == 0 for count in counts.values())

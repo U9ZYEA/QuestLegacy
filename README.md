@@ -15,7 +15,7 @@ confirmed result.
 | 0 | Research report, source register, architecture, limits | Complete — [`docs/PHASE0_RESEARCH_REPORT.md`](docs/PHASE0_RESEARCH_REPORT.md) |
 | 1 | Evidence database, confidence vocabulary, repository, seed register, CLI | Complete |
 | 2 | APK analyzer (manifest, DEX, ELF, engine/SDK detection, endpoints, redaction, reports) | Complete — [`docs/APK_ANALYZER.md`](docs/APK_ANALYZER.md) |
-| 3 | SDK registry and generation comparison | Planned |
+| 3 | SDK registry and generation comparison | Complete — [`docs/SDK_REGISTRY.md`](docs/SDK_REGISTRY.md) |
 | 4 | Protocol schemas and typed request/response fixtures (redaction primitive landed in Phase 2) | Planned |
 | 5 | Compatibility matrices and diagnostics | Planned |
 | 6 | Future service interfaces and mock adapters | Planned |
@@ -38,6 +38,9 @@ questlegacy seed
 questlegacy database stats
 questlegacy database list-observations --layer entitlement
 questlegacy analyze game.apk --format md
+questlegacy inspect-sdk --train v31
+questlegacy compare-sdk 31 39
+questlegacy firmware v28
 questlegacy validate-fixtures
 ```
 
@@ -60,17 +63,27 @@ questlegacy [--db PATH] [--json] [-v] <command>
                               Same report renderer as analyze
   validate-fixtures           Run synthetic fixture and malformed-corpus checks
 
+  inspect-sdk [--data DIR] [--train TRAIN] [--format md|json] [-o PATH]
+                              Show the evidence-backed SDK release-train registry
+  compare-sdk OLD NEW [--data DIR] [--format md|json] [-o PATH]
+                              Compare documented components and API entries between trains
+  firmware ID [--data DIR] [--format md|json] [-o PATH]
+                              Show a firmware profile and its release-train SDK components
+
   database list-sources
   database list-firmware
   database list-apps
   database list-observations [--layer L] [--result R] [--confidence C]
                              [--firmware ID] [--app ID]
+  database list-sdk-versions [--train TRAIN]
+  database list-api-entries [--version SDK_VERSION_ID]
   database list-changes [--limit N]
   database stats
 ```
 
 Exit codes: `0` success, `1` fixture check failure, `2` malformed input, missing
-file/database, or evidence-rule violation.
+file/database, or evidence-rule violation, `3` unsupported/unknown release train or
+firmware profile.
 
 ## APK analyzer
 
@@ -92,6 +105,18 @@ Nothing is extracted to disk, executed, or sent over the network. See
 [`docs/APK_ANALYZER.md`](docs/APK_ANALYZER.md) for the pipeline, output schema,
 limits, and synthetic fixture design.
 
+## SDK registry
+
+Phase 3 adds `data/sdk/registry.json`: release-train rows (`sdk_versions`: release train,
+component, version label, optional internal `1.x` version, release date, source,
+confidence) and API rows (`api_entries`: symbol, kind, area, status, optional version
+binding, source, confidence). Every row cites a registered source and carries a confidence
+limited to `documented`, `observed`, or `reported`; no `hypothesis` or `unverified` SDK
+rows are accepted by the model or the SQLite `CHECK` constraints. Train-to-train
+comparison reports component deltas, entries only in one train, status/detail changes,
+and explicit limitations. No SDK binaries or headers were inspected. See
+[`docs/SDK_REGISTRY.md`](docs/SDK_REGISTRY.md).
+
 ## Evidence model
 
 Every claim stored in the database carries:
@@ -111,8 +136,12 @@ confirmed. See [`docs/EVIDENCE_MODEL.md`](docs/EVIDENCE_MODEL.md).
 
 ## Seed data
 
-- `data/observations/phase0_register.json` — 20 sources and 14 observations (F-001 … F-014)
-  from the Phase 0 report. None is `confirmed_working`.
+- `data/observations/phase0_register.json` — 22 sources and 14 observations (F-001 … F-014)
+  from the Phase 0 report plus two release-note sources (S-21 v23, S-22 v39). None is
+  `confirmed_working`.
+- `data/sdk/registry.json` — 24 release-train component rows across six trains (v12, v23,
+  v28, v29, v31, v39) and 46 API entries transcribed from cited release notes and
+  Platform SDK documentation.
 - `data/firmware_profiles/v28.json` — Quest 1 firmware v28 profile
   (`28.0.0.221.359.284529906`, Android 10, `QQ3A.200805.001`), sourced from a third-party
   firmware mirror and marked as such.
@@ -125,6 +154,7 @@ src/questlegacy/
   database/      migrations, models, repository, seed loader
   protocols/     ingest redaction (URLs, keyed values, tokens)
   apk/           container, AXML/manifest, DEX, ELF, engine, SDK/endpoint detectors, reports
+  sdk/           release-train registry models, loader, comparison, renderers
   testing/       synthetic AXML/DEX/ELF/APK builders and fixture validation
   cli/           argparse entry point and command handlers
 tests/
@@ -133,10 +163,12 @@ tests/
 data/
   observations/  Phase 0 register
   firmware_profiles/
+  sdk/           SDK release-train registry
 docs/
   PHASE0_RESEARCH_REPORT.md
   EVIDENCE_MODEL.md
   APK_ANALYZER.md
+  SDK_REGISTRY.md
 ```
 
 ## Testing and linting

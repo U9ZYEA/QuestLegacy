@@ -19,10 +19,20 @@ from ..research.confidence import (
 )
 from ..research.observations import Observation
 from ..research.sources import Source
+from ..sdk.models import ApiEntry, ApiKind, ApiStatus, SdkVersion
 from .migrations import apply_migrations
 from .models import Application, Firmware, ServiceRecord
 
-_TABLES = frozenset({"sources", "firmware", "applications", "observations"})
+_TABLES = frozenset(
+    {
+        "sources",
+        "firmware",
+        "applications",
+        "observations",
+        "sdk_versions",
+        "api_entries",
+    }
+)
 
 
 class RepositoryError(QuestLegacyError):
@@ -103,6 +113,35 @@ def _application_from_row(row: sqlite3.Row) -> Application:
         sdk_version=row["sdk_version"],
         min_sdk=row["min_sdk"],
         target_sdk=row["target_sdk"],
+        notes=row["notes"],
+    )
+
+
+def _sdk_version_from_row(row: sqlite3.Row) -> SdkVersion:
+    return SdkVersion(
+        id=row["id"],
+        release_train=row["release_train"],
+        component=row["component"],
+        version_label=row["version_label"],
+        internal_version=row["internal_version"],
+        release_date=row["release_date"],
+        source_id=row["source_id"],
+        confidence=Confidence(row["confidence"]),
+        notes=row["notes"],
+    )
+
+
+def _api_entry_from_row(row: sqlite3.Row) -> ApiEntry:
+    return ApiEntry(
+        id=row["id"],
+        symbol=row["symbol"],
+        kind=ApiKind(row["kind"]),
+        area=row["area"],
+        status=ApiStatus(row["status"]),
+        sdk_version_id=row["sdk_version_id"],
+        source_id=row["source_id"],
+        confidence=Confidence(row["confidence"]),
+        description=row["description"],
         notes=row["notes"],
     )
 
@@ -305,6 +344,100 @@ class QuestLegacyRepository:
         except sqlite3.IntegrityError as exc:
             _raise_integrity(exc, "service", service.id)
 
+    # -- SDK registry ----------------------------------------------------
+
+    def add_sdk_version(self, version: SdkVersion) -> None:
+        self._require("sources", version.source_id, "source")
+        try:
+            self._conn.execute(
+                """
+                INSERT INTO sdk_versions
+                    (id, release_train, component, version_label, internal_version,
+                     release_date, source_id, confidence, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    version.id,
+                    version.release_train,
+                    version.component,
+                    version.version_label,
+                    version.internal_version,
+                    version.release_date,
+                    version.source_id,
+                    version.confidence.value,
+                    version.notes,
+                ),
+            )
+        except sqlite3.IntegrityError as exc:
+            _raise_integrity(exc, "sdk_version", version.id)
+
+    def get_sdk_version(self, sdk_version_id: str) -> SdkVersion | None:
+        row = self._conn.execute(
+            "SELECT * FROM sdk_versions WHERE id = ?", (sdk_version_id,)
+        ).fetchone()
+        return _sdk_version_from_row(row) if row else None
+
+    def list_sdk_versions(
+        self, *, release_train: str | None = None
+    ) -> list[SdkVersion]:
+        if release_train is None:
+            rows = self._conn.execute(
+                "SELECT * FROM sdk_versions ORDER BY release_train, component, id"
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT * FROM sdk_versions WHERE release_train = ? "
+                "ORDER BY component, id",
+                (release_train,),
+            ).fetchall()
+        return [_sdk_version_from_row(row) for row in rows]
+
+    def add_api_entry(self, entry: ApiEntry) -> None:
+        self._require("sources", entry.source_id, "source")
+        self._require("sdk_versions", entry.sdk_version_id, "sdk_version")
+        try:
+            self._conn.execute(
+                """
+                INSERT INTO api_entries
+                    (id, symbol, kind, area, status, sdk_version_id, source_id,
+                     confidence, description, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    entry.id,
+                    entry.symbol,
+                    entry.kind.value,
+                    entry.area,
+                    entry.status.value,
+                    entry.sdk_version_id,
+                    entry.source_id,
+                    entry.confidence.value,
+                    entry.description,
+                    entry.notes,
+                ),
+            )
+        except sqlite3.IntegrityError as exc:
+            _raise_integrity(exc, "api_entry", entry.id)
+
+    def get_api_entry(self, api_entry_id: str) -> ApiEntry | None:
+        row = self._conn.execute(
+            "SELECT * FROM api_entries WHERE id = ?", (api_entry_id,)
+        ).fetchone()
+        return _api_entry_from_row(row) if row else None
+
+    def list_api_entries(self, *, sdk_version_id: str | None = None) -> list[ApiEntry]:
+        if sdk_version_id is None:
+            rows = self._conn.execute(
+                "SELECT * FROM api_entries ORDER BY symbol COLLATE NOCASE, kind, area, id"
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT * FROM api_entries WHERE sdk_version_id = ? "
+                "ORDER BY symbol COLLATE NOCASE, kind, area, id",
+                (sdk_version_id,),
+            ).fetchall()
+        return [_api_entry_from_row(row) for row in rows]
+
     # -- observations ----------------------------------------------------
 
     def add_observation(self, observation: Observation) -> None:
@@ -417,6 +550,8 @@ class QuestLegacyRepository:
             "applications",
             "services",
             "observations",
+            "sdk_versions",
+            "api_entries",
             "research_changes",
         ):
             row = self._conn.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()

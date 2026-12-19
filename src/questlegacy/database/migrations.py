@@ -139,7 +139,54 @@ _MIGRATION_1 = Migration(
     ),
 )
 
-MIGRATIONS: tuple[Migration, ...] = (_MIGRATION_1,)
+_SDK_CONFIDENCE_VALUES = "'documented','observed','reported'"
+_API_KIND_VALUES = (
+    "'function','method','class','field','property','enum_value',"
+    "'type','message_type','endpoint','parameter'"
+)
+_API_STATUS_VALUES = (
+    "'documented','added','deprecated','removed','changed','known_issue'"
+)
+
+_MIGRATION_2 = Migration(
+    version=2,
+    name="sdk_registry",
+    statements=(
+        f"""
+        CREATE TABLE sdk_versions (
+            id TEXT PRIMARY KEY,
+            release_train TEXT NOT NULL CHECK (length(trim(release_train)) > 0),
+            component TEXT NOT NULL CHECK (length(trim(component)) > 0),
+            version_label TEXT NOT NULL CHECK (length(trim(version_label)) > 0),
+            internal_version TEXT,
+            release_date TEXT,
+            source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE RESTRICT,
+            confidence TEXT NOT NULL CHECK (confidence IN ({_SDK_CONFIDENCE_VALUES})),
+            notes TEXT,
+            UNIQUE (release_train, component)
+        )
+        """,
+        f"""
+        CREATE TABLE api_entries (
+            id TEXT PRIMARY KEY,
+            symbol TEXT NOT NULL CHECK (length(trim(symbol)) > 0),
+            kind TEXT NOT NULL CHECK (kind IN ({_API_KIND_VALUES})),
+            area TEXT NOT NULL CHECK (length(trim(area)) > 0),
+            status TEXT NOT NULL CHECK (status IN ({_API_STATUS_VALUES})),
+            sdk_version_id TEXT REFERENCES sdk_versions(id) ON DELETE RESTRICT,
+            source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE RESTRICT,
+            confidence TEXT NOT NULL CHECK (confidence IN ({_SDK_CONFIDENCE_VALUES})),
+            description TEXT,
+            notes TEXT
+        )
+        """,
+        "CREATE INDEX idx_sdk_versions_source ON sdk_versions(source_id)",
+        "CREATE INDEX idx_api_entries_version ON api_entries(sdk_version_id)",
+        "CREATE INDEX idx_api_entries_source ON api_entries(source_id)",
+    ),
+)
+
+MIGRATIONS: tuple[Migration, ...] = (_MIGRATION_1, _MIGRATION_2)
 
 
 def _utc_now() -> str:

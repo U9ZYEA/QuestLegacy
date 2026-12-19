@@ -29,9 +29,24 @@ def _make_data_dir(tmp_path: Path, register_text: str) -> Path:
 
 def test_phase0_register_counts(data_dir: Path) -> None:
     seed = load_seed_data(data_dir)
-    assert len(seed.sources) == 20
+    assert len(seed.sources) == 22
     assert len(seed.firmware) == 1
     assert len(seed.observations) == 14
+    validate_references(seed)
+
+
+def test_sdk_registry_seed_counts(data_dir: Path) -> None:
+    seed = load_seed_data(data_dir)
+    assert len(seed.sdk_versions) == 24
+    assert len(seed.api_entries) == 46
+    assert {row.release_train for row in seed.sdk_versions} == {
+        "v12",
+        "v23",
+        "v28",
+        "v29",
+        "v31",
+        "v39",
+    }
     validate_references(seed)
 
 
@@ -54,10 +69,11 @@ def test_seed_repository_adds_then_skips(
     seed = load_seed_data(data_dir)
     first = seed_repository(repo, seed)
     assert (first.sources_added, first.firmware_added, first.observations_added) == (
-        20,
+        22,
         1,
         14,
     )
+    assert (first.sdk_versions_added, first.api_entries_added) == (24, 46)
     assert first.total_skipped == 0
 
     second = seed_repository(repo, seed)
@@ -66,12 +82,16 @@ def test_seed_repository_adds_then_skips(
         second.sources_skipped,
         second.firmware_skipped,
         second.observations_skipped,
-    ) == (20, 1, 14)
+        second.sdk_versions_skipped,
+        second.api_entries_skipped,
+    ) == (22, 1, 14, 24, 46)
 
     counts = repo.stats()
-    assert counts["sources"] == 20
+    assert counts["sources"] == 22
     assert counts["firmware"] == 1
     assert counts["observations"] == 14
+    assert counts["sdk_versions"] == 24
+    assert counts["api_entries"] == 46
     assert len(repo.list_changes()) == 1
 
 

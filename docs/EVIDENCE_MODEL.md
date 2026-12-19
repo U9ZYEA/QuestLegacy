@@ -12,6 +12,8 @@ The database is the project's memory. Its job is to make overclaiming structural
 | `applications` | Application records: package, version, engine, SDK, min/target SDK, release date |
 | `services` | Platform services and documented behavior, with verification status |
 | `observations` | One claim per row: layer, feature, result, confidence, source, reproduction status, test date, environment |
+| `sdk_versions` | SDK release-train rows: train, component, version label, optional internal version, release date, source, confidence (limited to `documented`, `observed`, `reported`) |
+| `api_entries` | Documented API symbols with kind, area, status, optional release-train binding, source, confidence (limited to `documented`, `observed`, `reported`) |
 | `research_changes` | Append-only changelog of research data changes |
 
 ## Controlled vocabularies
