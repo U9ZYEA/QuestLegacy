@@ -149,6 +149,27 @@ def build_parser() -> argparse.ArgumentParser:
     trace_parser.add_argument("--output", "-o", metavar="PATH")
     trace_parser.set_defaults(func=commands.cmd_sanitize_trace)
 
+    adapters_parser = subparsers.add_parser(
+        "adapters",
+        help="show layer adapter interfaces, shipped mock adapters, and integration requirements",
+    )
+    adapters_parser.add_argument("--format", choices=["md", "json"], default=None)
+    adapters_parser.add_argument("--output", "-o", metavar="PATH")
+    adapters_parser.set_defaults(func=commands.cmd_adapters)
+
+    mock_parser = subparsers.add_parser(
+        "mock-probe",
+        help="run the synthetic scenario through the in-memory mock adapters",
+    )
+    mock_parser.add_argument(
+        "--scenario",
+        metavar="PATH",
+        help="synthetic mock scenario JSON (default: built-in MOCK-V28-PROBE)",
+    )
+    mock_parser.add_argument("--format", choices=["md", "json"], default=None)
+    mock_parser.add_argument("--output", "-o", metavar="PATH")
+    mock_parser.set_defaults(func=commands.cmd_mock_probe)
+
     fixtures_parser = subparsers.add_parser(
         "validate-fixtures",
         help="run the built-in synthetic fixture and malformed-input checks",

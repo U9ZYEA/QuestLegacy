@@ -11,6 +11,16 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from ..adapters import (
+    build_adapter_catalog,
+    default_synthetic_scenario,
+    load_mock_scenario,
+    render_catalog_json,
+    render_catalog_markdown,
+    render_mock_probe_json,
+    render_mock_probe_markdown,
+    run_mock_scenario,
+)
 from ..apk.analyzer import analyze_apk
 from ..apk.report import render_json, render_markdown
 from ..compatibility import (
@@ -248,6 +258,33 @@ def cmd_sanitize_trace(args: argparse.Namespace) -> int:
         output = render_trace_json(trace)
     else:
         output = render_trace_markdown(trace)
+    _deliver(output, args, fmt=fmt)
+    return 0
+
+
+def cmd_adapters(args: argparse.Namespace) -> int:
+    catalog = build_adapter_catalog()
+    fmt = _select_format(args)
+    if fmt == "json":
+        output = render_catalog_json(catalog)
+    else:
+        output = render_catalog_markdown(catalog)
+    _deliver(output, args, fmt=fmt)
+    return 0
+
+
+def cmd_mock_probe(args: argparse.Namespace) -> int:
+    scenario = (
+        load_mock_scenario(args.scenario)
+        if args.scenario
+        else default_synthetic_scenario()
+    )
+    report = run_mock_scenario(scenario)
+    fmt = _select_format(args)
+    if fmt == "json":
+        output = render_mock_probe_json(report)
+    else:
+        output = render_mock_probe_markdown(report)
     _deliver(output, args, fmt=fmt)
     return 0
 

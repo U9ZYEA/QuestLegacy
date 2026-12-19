@@ -6,6 +6,18 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..adapters import (
+    AdapterKind,
+    ProbeProvenance,
+    build_adapter_catalog,
+    build_mock_adapters,
+    default_synthetic_scenario,
+    render_catalog_json,
+    render_catalog_markdown,
+    render_mock_probe_json,
+    render_mock_probe_markdown,
+    run_mock_scenario,
+)
 from ..apk.analyzer import analyze_apk
 from ..apk.errors import ApkAnalysisError
 from ..apk.report import render_json, render_markdown
@@ -375,6 +387,75 @@ def validate_fixtures() -> tuple[CheckResult, ...]:
                 == compat_md,
                 "unknown cells propagate to unknown paths; community reports "
                 "stay unconfirmed; v51 app excluded; diagnostics deterministic",
+            )
+        )
+
+        catalog = build_adapter_catalog()
+        scenario = default_synthetic_scenario()
+        mock_adapters = build_mock_adapters(scenario)
+        probe_report = run_mock_scenario(scenario)
+        all_probes = [probe_report.session]
+        for entry in probe_report.applications:
+            all_probes.extend(
+                [
+                    entry.platform_init,
+                    entry.entitlement,
+                    entry.library,
+                    entry.backend_auth,
+                ]
+            )
+        unknown_probe = mock_adapters.platform_service.check_entitlement(
+            "v28", "A-MISSING"
+        )
+        mismatch_probe = mock_adapters.account_session.probe_session("v99")
+        catalog_json = render_catalog_json(catalog)
+        catalog_md = render_catalog_markdown(catalog)
+        mock_json = render_mock_probe_json(probe_report)
+        mock_md = render_mock_probe_markdown(probe_report)
+        checks.append(
+            CheckResult(
+                "adapter interfaces and simulated mock probes",
+                len(catalog.interfaces) == 4
+                and len(catalog.shipped_adapters) == 4
+                and all(
+                    adapter.kind is AdapterKind.MOCK
+                    and not adapter.network_access
+                    and not adapter.credential_storage
+                    for adapter in catalog.shipped_adapters
+                )
+                and len(catalog.integration_requirements) >= 9
+                and all(
+                    probe.provenance is ProbeProvenance.SIMULATED
+                    for probe in all_probes
+                )
+                and probe_report.session.state.value == "present"
+                and probe_report.applications[0].platform_init.state.value
+                == "initialized"
+                and probe_report.applications[0].entitlement.state.value == "entitled"
+                and probe_report.applications[0].entitlement.network_used is False
+                and probe_report.applications[0].library.state.value == "visible"
+                and probe_report.applications[0].backend_auth.state.value
+                == "authenticated"
+                and probe_report.applications[1].platform_init.state.value == "unknown"
+                and probe_report.applications[1].entitlement.state.value == "unknown"
+                and probe_report.applications[1].library.state.value == "unknown"
+                and probe_report.applications[1].backend_auth.state.value == "unknown"
+                and unknown_probe.state.value == "unknown"
+                and mismatch_probe.state.value == "unknown"
+                and "confirmed_working" not in mock_json
+                and "confirmed_working" not in mock_md
+                and not has_sensitive(catalog_json)
+                and not has_sensitive(catalog_md)
+                and not has_sensitive(mock_json)
+                and not has_sensitive(mock_md)
+                and render_catalog_json(catalog) == catalog_json
+                and render_catalog_markdown(catalog) == catalog_md
+                and render_mock_probe_json(probe_report) == mock_json
+                and render_mock_probe_markdown(probe_report) == mock_md
+                and "## Limitations" in mock_md
+                and "simulated" in catalog_md,
+                "four interfaces, mock-only adapters, simulated probes, "
+                "unknown on missing targets; reports deterministic",
             )
         )
 

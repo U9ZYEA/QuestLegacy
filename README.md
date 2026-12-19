@@ -18,7 +18,7 @@ confirmed result.
 | 3 | SDK registry and generation comparison | Complete — [`docs/SDK_REGISTRY.md`](docs/SDK_REGISTRY.md) |
 | 4 | Protocol schemas, typed request/response models, sanitized traces, redaction gate | Complete — [`docs/PROTOCOL_SCHEMAS.md`](docs/PROTOCOL_SCHEMAS.md) |
 | 5 | Compatibility matrices and diagnostics | Complete — [`docs/COMPATIBILITY_MATRICES.md`](docs/COMPATIBILITY_MATRICES.md) |
-| 6 | Future service interfaces and mock adapters | Planned |
+| 6 | Future layer adapter interfaces and synthetic mock adapters | Complete — [`docs/ADAPTER_INTERFACES.md`](docs/ADAPTER_INTERFACES.md) |
 
 ## Requirements
 
@@ -44,6 +44,8 @@ questlegacy firmware v28
 questlegacy compatibility --format md
 questlegacy protocol-schemas
 questlegacy sanitize-trace data/protocol_traces/synthetic_entitlement_flow.json
+questlegacy adapters --format md
+questlegacy mock-probe --format md
 questlegacy validate-fixtures
 ```
 
@@ -80,6 +82,12 @@ questlegacy [--db PATH] [--json] [-v] <command>
                               Show the documented protocol schema catalog
   sanitize-trace TRACE_JSON [--format md|json] [-o PATH]
                               Validate a trace, redact credentials at ingest, and emit a report
+
+  adapters [--format md|json] [-o PATH]
+                              Show layer adapter interfaces, shipped mock adapters,
+                              and authorized integration testing requirements
+  mock-probe [--scenario PATH] [--format md|json] [-o PATH]
+                              Run a synthetic scenario through the in-memory mock adapters
 
   database list-sources
   database list-firmware
@@ -170,6 +178,34 @@ seeded yet, so the seed application matrix reports `no_applications_registered`
 until `data/applications/*.json` records are added. See
 [`docs/COMPATIBILITY_MATRICES.md`](docs/COMPATIBILITY_MATRICES.md).
 
+## Adapter interfaces and mock adapters
+
+Phase 6 adds `adapters/`: read-only abstract interfaces for future authorized
+integrations (`AccountSessionAdapter`, `PlatformServiceAdapter`,
+`StoreLauncherAdapter`, `AppBackendAdapter`), typed probe models with
+provenance tags, and deterministic in-memory mock adapters. Only mock adapters
+ship; there is no live device, network, authentication, or platform-service
+adapter.
+
+- Every mock probe is tagged `simulated`, never `confirmed_working`, and never
+  written to the evidence database or compatibility matrices.
+- Probe state vocabularies are separate from evidence `Result` values, and
+  probe models carry no token, cookie, `DeviceKey`, password, or account-map
+  field.
+- Mock adapters read only a validated synthetic scenario (`synthetic: true`,
+  credential-shaped material rejected) and return `unknown` for missing
+  firmware or application targets.
+- `questlegacy adapters` renders the interface catalog, mock adapter
+  descriptors, and the IR-01 through IR-09 requirements for authorized
+  integration testing. `questlegacy mock-probe [--scenario PATH]` runs the
+  built-in or supplied synthetic scenario.
+- `validate-fixtures` includes an in-memory adapter check covering simulated
+  provenance, unknown defaults, renderer determinism, and credential-clean
+  output.
+
+See [`docs/ADAPTER_INTERFACES.md`](docs/ADAPTER_INTERFACES.md) for contracts,
+scenario schema, CLI output, and the full integration-testing requirements.
+
 ## Evidence model
 
 Every claim stored in the database carries:
@@ -200,6 +236,8 @@ confirmed. See [`docs/EVIDENCE_MODEL.md`](docs/EVIDENCE_MODEL.md).
   firmware mirror and marked as such.
 - `data/protocol_traces/` — two synthetic trace fixtures (`TRACE-SYNTH-001`,
   `TRACE-SYNTH-002`) built from documented shapes; no real captured traffic or credentials.
+- `data/mock_scenarios/` — synthetic scenario fixture (`MOCK-V28-PROBE`) for the
+  in-memory mock adapters; not headset evidence.
 
 ## Repository layout
 
@@ -211,6 +249,7 @@ src/questlegacy/
   apk/           container, AXML/manifest, DEX, ELF, engine, SDK/endpoint detectors, reports
   sdk/           release-train registry models, loader, comparison, renderers
   compatibility/ firmware/application matrices, component model, diagnostics, reports
+  adapters/      layer interfaces, probe models, synthetic scenarios, mock adapters, catalog
   testing/       synthetic AXML/DEX/ELF/APK builders and fixture validation
   cli/           argparse entry point and command handlers
 tests/
@@ -221,6 +260,7 @@ data/
   firmware_profiles/
   sdk/           SDK release-train registry
   protocol_traces/  synthetic sanitized traces
+  mock_scenarios/ synthetic adapter probe scenarios
 docs/
   PHASE0_RESEARCH_REPORT.md
   EVIDENCE_MODEL.md
@@ -228,6 +268,7 @@ docs/
   SDK_REGISTRY.md
   PROTOCOL_SCHEMAS.md
   COMPATIBILITY_MATRICES.md
+  ADAPTER_INTERFACES.md
 ```
 
 ## Testing and linting
@@ -248,6 +289,7 @@ APK, or network access is required.
 - It does not forge entitlements, impersonate platform services, or handle real credentials.
 - It does not redistribute proprietary SDK binaries, documentation, or APKs.
 - It does not extract analyzed APKs to disk, execute them, or send extracted data over the network.
+- It does not ship a live adapter or touch a headset, companion app, or platform service.
 - It does not treat unverified community reports as confirmed results.
 
 ## License

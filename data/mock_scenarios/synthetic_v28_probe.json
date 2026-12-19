@@ -1,0 +1,29 @@
+{
+  "schema_version": "1",
+  "scenario_id": "MOCK-V28-PROBE",
+  "description": "Synthetic mixed scenario for in-memory mock adapters; not headset evidence.",
+  "synthetic": true,
+  "firmware_id": "v28",
+  "account_session": "present",
+  "applications": [
+    {
+      "app_id": "A-MOCK-001",
+      "package_name": "com.example.mock.game",
+      "sdk_version": "v28",
+      "init_state": "initialized",
+      "entitlement_state": "entitled",
+      "mechanism": "client_local",
+      "library_state": "visible",
+      "launcher": "stock",
+      "backend_auth_state": "authenticated",
+      "notes": "Fully specified synthetic application row."
+    },
+    {
+      "app_id": "A-MOCK-002",
+      "package_name": "com.example.mock.unprobed",
+      "sdk_version": "v28",
+      "notes": "Layer states intentionally unset; every mock probe reports unknown."
+    }
+  ],
+  "notes": "Synthetic fixture only; no hardware, network, or credential material was involved."
+}
