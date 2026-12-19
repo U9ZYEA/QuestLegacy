@@ -43,12 +43,15 @@ from ..protocols import (
 )
 from ..research.confidence import Confidence, Layer, Result, parse_enum
 from ..sdk import (
+    build_sdk_usage,
     compare_trains,
     load_sdk_registry,
     render_comparison_json,
     render_comparison_markdown,
     render_registry_json,
     render_registry_markdown,
+    render_usage_json,
+    render_usage_markdown,
 )
 from ..sdk.models import normalize_release_train
 from ..testing.validation import validate_fixtures
@@ -237,6 +240,19 @@ def cmd_compare_sdk(args: argparse.Namespace) -> int:
         output = render_comparison_json(comparison)
     else:
         output = render_comparison_markdown(comparison)
+    _deliver(output, args, fmt=fmt)
+    return 0
+
+
+def cmd_sdk_usage(args: argparse.Namespace) -> int:
+    registry = load_sdk_registry(resolve_data_dir(args))
+    analysis = analyze_apk(args.apk)
+    report = build_sdk_usage(analysis, registry)
+    fmt = _select_format(args)
+    if fmt == "json":
+        output = render_usage_json(report)
+    else:
+        output = render_usage_markdown(report)
     _deliver(output, args, fmt=fmt)
     return 0
 

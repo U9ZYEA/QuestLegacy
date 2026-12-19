@@ -254,6 +254,24 @@ def _sdk_section(analysis: ApkAnalysis) -> list[str]:
             )
         )
         lines.append("")
+    lines.append("### Observed SDK symbols")
+    lines.append("")
+    if sdk.symbol_evidence:
+        lines.extend(
+            _table(
+                ["symbol", "method", "origin", "confidence"],
+                [
+                    [row.symbol, row.method.value, row.detail, row.confidence.value]
+                    for row in sdk.symbol_evidence
+                ],
+            )
+        )
+        if sdk.symbol_evidence_truncated:
+            lines.append("")
+            lines.append("_Symbol evidence table truncated at the analyzer ceiling._")
+    else:
+        lines.append("_None._")
+    lines.append("")
     return lines
 
 

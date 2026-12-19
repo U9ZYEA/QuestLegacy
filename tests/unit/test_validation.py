@@ -16,6 +16,7 @@ def test_validate_fixtures_all_pass() -> None:
     assert "protocol trace redaction" in names
     assert "compatibility matrix unknown propagation" in names
     assert "adapter interfaces and simulated mock probes" in names
+    assert "sdk usage correlation" in names
     assert "malformed:truncated_zip" in names
     assert "malformed:corrupt_dex" in names
     assert "malformed:corrupt_elf" in names

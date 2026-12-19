@@ -150,11 +150,25 @@ reports `ovr_*` string symbols, `ovr_*` method symbols, `ovrMessage_*` method
 symbols, `com.oculus.*` / `com.meta.*` type descriptors, and the DEX file count.
 
 Native findings list classified SDK libraries (`method: native_library`) and
-exported `ovr_*` / `ovrMessage_*` symbols (`method: elf_symbol`), each with
-confidence `observed`.
+exported SDK-family symbols (`method: elf_symbol`), each with confidence
+`observed`.
+
+For registry correlation, the detector also records a bounded
+`symbol_evidence` table: every distinct exact SDK-family identifier observed in
+a DEX string table, DEX `method_ids` name, DEX `type_ids` descriptor, or ELF
+exported symbol, with its method, origin detail, and `observed` confidence.
+Only identifier-shaped values are collected (`ovr_*`, `ovrMessage_*`,
+`vrapi_*`, `VRAPI_*`, `ovrTouch_*`, `ovrVideo*`, and dotted `com.oculus.*` /
+`com.meta.*` descriptors). The table is capped at
+`MAX_SYMBOL_EVIDENCE = 2000` rows; `symbol_evidence_truncated` reports whether
+the ceiling was reached. Duplicate `(symbol, method, detail)` rows are
+collapsed.
 
 No SDK generation, version, or compatibility conclusion is emitted. The
-analyzer does not invent symbol names beyond what the tables contain.
+analyzer does not invent symbol names beyond what the tables contain, and a
+symbol's presence is not evidence that the app links or calls it. See
+[`SDK_USAGE.md`](SDK_USAGE.md) for exact-symbol correlation against the
+documented registry.
 
 ### Endpoints
 
@@ -246,7 +260,9 @@ Top-level keys (schema `1`):
     "method_presence": [],
     "totals": {},
     "native_libraries": [],
-    "native_symbols": []
+    "native_symbols": [],
+    "symbol_evidence": [],
+    "symbol_evidence_truncated": false
   },
   "endpoints": [],
   "issues": [],
@@ -262,9 +278,15 @@ entries are sorted numerically (`classes.dex`, `classes2.dex`, …), native
 libraries are sorted by path, SDK patterns use a fixed order with sorted
 examples, and endpoints are sorted as described above.
 
+Each `symbol_evidence` row carries `{symbol, method, confidence, detail}`, for
+example `{"symbol": "ovr_User_GetLoggedInUser", "method":
+"dex_method_reference", "confidence": "observed", "detail": "classes.dex
+method_ids"}`.
+
 Markdown output contains the same sections: artifact header, Manifest (with
 permissions, components, meta-data, features), DEX, Native libraries, Engine,
-Platform SDK indicators, Endpoints, Issues, and Limitations.
+Platform SDK indicators (including the observed SDK symbol table), Endpoints,
+Issues, and Limitations.
 
 ## CLI
 

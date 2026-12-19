@@ -34,6 +34,15 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 _OVR_SYMBOL = re.compile(r"^ovr_[A-Za-z0-9_]+$")
 _OVR_MESSAGE_SYMBOL = re.compile(r"^ovrMessage_[A-Za-z0-9_]+$")
 
+# Exact SDK-family symbol shapes recorded for registry correlation. Java type
+# descriptors are normalized to dotted form first; arbitrary strings are not
+# collected so the evidence table stays bounded and meaningful.
+_SDK_SYMBOL = re.compile(
+    r"^(?:ovr_|ovrMessage_|vrapi_|VRAPI_|ovrTouch_|ovrVideo)[A-Za-z0-9_]*$"
+)
+_SDK_TYPE = re.compile(r"^com\.(?:oculus|meta)\.[A-Za-z0-9_$.]+$")
+MAX_SYMBOL_EVIDENCE = 2000
+
 
 def _dotted(name: str) -> str:
     """Normalize a DEX type descriptor to dotted form; plain strings pass through."""
@@ -63,6 +72,24 @@ class PresenceMatch:
 
 
 @dataclass(frozen=True, slots=True)
+class SymbolEvidence:
+    """One exact SDK-family symbol seen in a specific artifact table."""
+
+    symbol: str
+    method: Method
+    detail: str
+    confidence: Confidence = Confidence.OBSERVED
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "symbol": self.symbol,
+            "method": self.method.value,
+            "confidence": self.confidence.value,
+            "detail": self.detail,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class SdkDetection:
     string_presence: tuple[PresenceMatch, ...]
     type_presence: tuple[PresenceMatch, ...]
@@ -70,6 +97,8 @@ class SdkDetection:
     totals: dict[str, int]
     native_libraries: tuple[Finding, ...]
     native_symbols: tuple[Finding, ...]
+    symbol_evidence: tuple[SymbolEvidence, ...] = ()
+    symbol_evidence_truncated: bool = False
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -79,6 +108,8 @@ class SdkDetection:
             "totals": dict(self.totals),
             "native_libraries": [f.to_dict() for f in self.native_libraries],
             "native_symbols": [f.to_dict() for f in self.native_symbols],
+            "symbol_evidence": [row.to_dict() for row in self.symbol_evidence],
+            "symbol_evidence_truncated": self.symbol_evidence_truncated,
         }
 
 
@@ -187,6 +218,8 @@ def detect_sdk(
                     )
                 )
 
+    evidence, evidence_truncated = _collect_symbol_evidence(dex_files, native)
+
     return SdkDetection(
         string_presence=tuple(string_presence),
         type_presence=tuple(type_presence),
@@ -194,4 +227,47 @@ def detect_sdk(
         totals=totals,
         native_libraries=tuple(native_libraries),
         native_symbols=tuple(native_symbols),
+        symbol_evidence=evidence,
+        symbol_evidence_truncated=evidence_truncated,
     )
+
+
+def _collect_symbol_evidence(
+    dex_files: tuple[DexFile, ...], native: tuple[NativeLibrary, ...]
+) -> tuple[tuple[SymbolEvidence, ...], bool]:
+    """Collect exact SDK-family symbol rows with their table of origin."""
+    seen: set[tuple[str, Method, str]] = set()
+    rows: list[SymbolEvidence] = []
+
+    def add(symbol: str, method: Method, detail: str) -> None:
+        safe_symbol = redact_text(symbol)
+        safe_detail = redact_text(detail)
+        key = (safe_symbol, method, safe_detail)
+        if not safe_symbol or key in seen:
+            return
+        seen.add(key)
+        rows.append(
+            SymbolEvidence(symbol=safe_symbol, method=method, detail=safe_detail)
+        )
+
+    for dex in dex_files:
+        for value in dex.strings:
+            if _SDK_SYMBOL.match(value):
+                add(value, Method.DEX_STRING, f"{dex.entry_name} string table")
+        for name in dex.method_names:
+            if _SDK_SYMBOL.match(name):
+                add(name, Method.DEX_METHOD_REFERENCE, f"{dex.entry_name} method_ids")
+        for descriptor in dex.types:
+            dotted = _dotted(descriptor)
+            if _SDK_TYPE.match(dotted):
+                add(dotted, Method.DEX_TYPE_REFERENCE, f"{dex.entry_name} type_ids")
+    for library in native:
+        for symbol in library.info.notable_symbols:
+            if _SDK_SYMBOL.match(symbol):
+                add(symbol, Method.ELF_SYMBOL, f"{library.path} exported symbol")
+
+    rows.sort(
+        key=lambda row: (row.symbol.lower(), row.symbol, row.method.value, row.detail)
+    )
+    truncated = len(rows) > MAX_SYMBOL_EVIDENCE
+    return tuple(rows[:MAX_SYMBOL_EVIDENCE]), truncated

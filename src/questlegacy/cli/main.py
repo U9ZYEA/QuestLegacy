@@ -109,6 +109,16 @@ def build_parser() -> argparse.ArgumentParser:
     compare_parser.add_argument("--output", "-o", metavar="PATH")
     compare_parser.set_defaults(func=commands.cmd_compare_sdk)
 
+    usage_parser = subparsers.add_parser(
+        "sdk-usage",
+        help="correlate APK SDK symbol evidence with documented registry API entries",
+    )
+    usage_parser.add_argument("apk", metavar="APK")
+    usage_parser.add_argument("--data", metavar="DIR")
+    usage_parser.add_argument("--format", choices=["md", "json"], default=None)
+    usage_parser.add_argument("--output", "-o", metavar="PATH")
+    usage_parser.set_defaults(func=commands.cmd_sdk_usage)
+
     firmware_parser = subparsers.add_parser(
         "firmware", help="show a firmware profile and its release-train SDK components"
     )

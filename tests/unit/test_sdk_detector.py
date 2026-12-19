@@ -142,3 +142,58 @@ def test_empty_inputs_produce_empty_detection() -> None:
     assert detection.totals["dex_files"] == 1
     assert detection.totals["ovr_string_symbols"] == 0
     assert detection.to_dict()["totals"]["dex_files"] == 1
+
+
+def test_symbol_evidence_records_exact_method_and_vrapi_elf_symbols() -> None:
+    dex = parse_dex(
+        build_dex(
+            ["ovr_PlatformInitializeLegacy", "vrapi_PollEvent"],
+            methods=[
+                (
+                    "Lcom/oculus/platform/Platform;",
+                    "ovr_PlatformInitializeAndroidAsynchronous",
+                )
+            ],
+            types=["Lcom/oculus/platform/Platform;"],
+        ),
+        "classes.dex",
+    )
+    library = analyze_native_library(
+        "lib/arm64-v8a/libovrplatform.so",
+        build_elf(
+            soname="libovrplatform.so",
+            exported_symbols=("vrapi_PollEvent", "regular_symbol"),
+        ),
+    )
+    detection = detect_sdk((dex,), (library,))
+    rows = {(row.symbol, row.method, row.detail) for row in detection.symbol_evidence}
+    assert rows == {
+        (
+            "ovr_PlatformInitializeLegacy",
+            Method.DEX_STRING,
+            "classes.dex string table",
+        ),
+        ("vrapi_PollEvent", Method.DEX_STRING, "classes.dex string table"),
+        (
+            "ovr_PlatformInitializeAndroidAsynchronous",
+            Method.DEX_STRING,
+            "classes.dex string table",
+        ),
+        (
+            "ovr_PlatformInitializeAndroidAsynchronous",
+            Method.DEX_METHOD_REFERENCE,
+            "classes.dex method_ids",
+        ),
+        (
+            "com.oculus.platform.Platform",
+            Method.DEX_TYPE_REFERENCE,
+            "classes.dex type_ids",
+        ),
+        (
+            "vrapi_PollEvent",
+            Method.ELF_SYMBOL,
+            "lib/arm64-v8a/libovrplatform.so exported symbol",
+        ),
+    }
+    assert detection.symbol_evidence_truncated is False
+    assert "regular_symbol" not in {row.symbol for row in detection.symbol_evidence}

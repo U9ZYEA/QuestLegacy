@@ -8,6 +8,7 @@ import pytest
 
 from questlegacy.apk.analyzer import analyze_apk
 from questlegacy.apk.errors import ApkAnalysisError, ContainerError
+from questlegacy.apk.evidence import Method
 from questlegacy.apk.report import render_json, render_markdown
 from questlegacy.protocols.redaction import REDACTED
 from questlegacy.testing.synthetic import (
@@ -72,6 +73,22 @@ def test_synthetic_apk_subsystems(synthetic_analysis) -> None:
     families = {endpoint.family for endpoint in synthetic_analysis.endpoints}
     assert families == {"graph.oculus.com", "third_party"}
 
+    evidence = synthetic_analysis.sdk_indicators.symbol_evidence
+    init_evidence = [
+        row
+        for row in evidence
+        if row.symbol == "ovr_PlatformInitializeAndroidAsynchronous"
+    ]
+    assert {row.method for row in init_evidence} == {
+        Method.DEX_METHOD_REFERENCE,
+        Method.DEX_STRING,
+        Method.ELF_SYMBOL,
+    }
+    legacy = [row for row in evidence if row.symbol == "ovr_PlatformInitializeLegacy"]
+    assert len(legacy) == 1
+    assert legacy[0].method is Method.DEX_STRING
+    assert synthetic_analysis.sdk_indicators.symbol_evidence_truncated is False
+
 
 def test_report_outputs_are_deterministic_and_serializable(
     synthetic_analysis,
@@ -92,11 +109,11 @@ def test_report_outputs_are_deterministic_and_serializable(
     )
     assert (
         hashlib.sha256(render_json(synthetic_analysis).encode("utf-8")).hexdigest()
-        == "837dd38b9ab7f780fb6d2ac9c4450583a968c2f7c606350635d1e43430745c5d"
+        == "91ab1622ec9d785c63ee60c471969f145b9f5be4913625dad9c4dce6e89181c4"
     )
     assert (
         hashlib.sha256(markdown.encode("utf-8")).hexdigest()
-        == "a77f4d4e5a53dde4ed3c5f98bfa7342e802da7189cfbf731279e85b02044fd33"
+        == "7b323c9ffba77f220def99027e3e861e73107378f226e4c44157e54f87e29605"
     )
 
 
@@ -108,6 +125,7 @@ def test_markdown_report_has_sections_and_no_secret(synthetic_analysis) -> None:
         "## Native libraries",
         "## Engine",
         "## Platform SDK indicators",
+        "### Observed SDK symbols",
         "## Endpoints",
         "## Issues",
         "## Limitations",

@@ -34,7 +34,8 @@ _MACHINES = {
 }
 
 _NOTABLE_SYMBOL = re.compile(
-    r"^(?:ovr_|ovrMessage_|Unity|il2cpp_|JNI_OnLoad|ANativeActivity|GameActivity)"
+    r"^(?:ovr_|ovrMessage_|vrapi_|VRAPI_|ovrTouch_|ovrVideo|Unity|il2cpp_|"
+    r"JNI_OnLoad|ANativeActivity|GameActivity)"
 )
 
 # Shared libraries whose names are themselves platform SDK indicators.

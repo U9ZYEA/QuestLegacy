@@ -20,6 +20,7 @@ from ..adapters import (
 )
 from ..apk.analyzer import analyze_apk
 from ..apk.errors import ApkAnalysisError
+from ..apk.evidence import Method
 from ..apk.report import render_json, render_markdown
 from ..compatibility import (
     ComponentPresence,
@@ -39,6 +40,12 @@ from ..protocols.report import (
 from ..protocols.trace import parse_trace
 from ..research.confidence import Confidence, Layer, ReproStatus, Result
 from ..research.observations import Observation
+from ..sdk import (
+    build_sdk_usage,
+    parse_registry,
+    render_usage_json,
+    render_usage_markdown,
+)
 from .synthetic import (
     SYNTHETIC_JWT,
     SYNTHETIC_TOKEN,
@@ -456,6 +463,90 @@ def validate_fixtures() -> tuple[CheckResult, ...]:
                 and "simulated" in catalog_md,
                 "four interfaces, mock-only adapters, simulated probes, "
                 "unknown on missing targets; reports deterministic",
+            )
+        )
+
+        usage_registry = parse_registry(
+            {
+                "registry_version": "synthetic-usage-1",
+                "sdk_versions": [],
+                "api_entries": [
+                    {
+                        "id": "API-SYNTH-INIT-ASYNC",
+                        "symbol": "ovr_PlatformInitializeAndroidAsynchronous",
+                        "kind": "function",
+                        "area": "Platform SDK / Initialization",
+                        "status": "documented",
+                        "sdk_version_id": None,
+                        "source_id": "S-12",
+                        "confidence": "documented",
+                        "description": "Synthetic fixture entry.",
+                        "notes": None,
+                    },
+                    {
+                        "id": "API-SYNTH-ENTITLEMENT",
+                        "symbol": "ovr_Entitlement_GetIsViewerEntitled",
+                        "kind": "function",
+                        "area": "Platform SDK / Entitlement",
+                        "status": "documented",
+                        "sdk_version_id": None,
+                        "source_id": "S-12",
+                        "confidence": "documented",
+                        "description": "Synthetic fixture entry.",
+                        "notes": None,
+                    },
+                    {
+                        "id": "API-SYNTH-UNOBSERVED",
+                        "symbol": "ovr_NotInSyntheticFixture",
+                        "kind": "function",
+                        "area": "Platform SDK / Synthetic",
+                        "status": "documented",
+                        "sdk_version_id": None,
+                        "source_id": "S-12",
+                        "confidence": "documented",
+                        "description": "Synthetic fixture entry.",
+                        "notes": None,
+                    },
+                ],
+            },
+            context="synthetic usage registry",
+        )
+        usage = build_sdk_usage(analysis, usage_registry)
+        usage_json = render_usage_json(usage)
+        usage_md = render_usage_markdown(usage)
+        matched_ids = {row.entry.id for row in usage.matched}
+        unobserved_ids = {row.entry.id for row in usage.unobserved}
+        unregistered = {row.symbol for row in usage.unregistered_symbols}
+        init_row = next(
+            row for row in usage.matched if row.entry.id == "API-SYNTH-INIT-ASYNC"
+        )
+        checks.append(
+            CheckResult(
+                "sdk usage correlation",
+                matched_ids == {"API-SYNTH-INIT-ASYNC", "API-SYNTH-ENTITLEMENT"}
+                and unobserved_ids == {"API-SYNTH-UNOBSERVED"}
+                and {
+                    "ovr_PlatformInitializeLegacy",
+                    "ovr_User_GetLoggedInUser",
+                }
+                <= unregistered
+                and any(
+                    item.method is Method.DEX_METHOD_REFERENCE
+                    for item in init_row.evidence
+                )
+                and any(item.method is Method.ELF_SYMBOL for item in init_row.evidence)
+                and usage.counts["matched_entries"] == 2
+                and usage.counts["unobserved_entries"] == 1
+                and not has_sensitive(usage_json)
+                and not has_sensitive(usage_md)
+                and SYNTHETIC_TOKEN not in usage_json
+                and SYNTHETIC_TOKEN not in usage_md
+                and render_usage_json(usage) == usage_json
+                and render_usage_markdown(usage) == usage_md
+                and "## Limitations" in usage_md
+                and "Unobserved documented API entries" in usage_md,
+                "exact symbol match with method provenance; unregistered "
+                "symbols flagged; reports deterministic",
             )
         )
 

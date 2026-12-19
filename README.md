@@ -19,6 +19,7 @@ confirmed result.
 | 4 | Protocol schemas, typed request/response models, sanitized traces, redaction gate | Complete — [`docs/PROTOCOL_SCHEMAS.md`](docs/PROTOCOL_SCHEMAS.md) |
 | 5 | Compatibility matrices and diagnostics | Complete — [`docs/COMPATIBILITY_MATRICES.md`](docs/COMPATIBILITY_MATRICES.md) |
 | 6 | Future layer adapter interfaces and synthetic mock adapters | Complete — [`docs/ADAPTER_INTERFACES.md`](docs/ADAPTER_INTERFACES.md) |
+| 7 | APK-to-registry SDK usage correlation (exact symbol evidence, no version inference) | Complete — [`docs/SDK_USAGE.md`](docs/SDK_USAGE.md) |
 
 ## Requirements
 
@@ -40,6 +41,7 @@ questlegacy database list-observations --layer entitlement
 questlegacy analyze game.apk --format md
 questlegacy inspect-sdk --train v31
 questlegacy compare-sdk 31 39
+questlegacy sdk-usage game.apk --format md
 questlegacy firmware v28
 questlegacy compatibility --format md
 questlegacy protocol-schemas
@@ -72,6 +74,8 @@ questlegacy [--db PATH] [--json] [-v] <command>
                               Show the evidence-backed SDK release-train registry
   compare-sdk OLD NEW [--data DIR] [--format md|json] [-o PATH]
                               Compare documented components and API entries between trains
+  sdk-usage APK [--data DIR] [--format md|json] [-o PATH]
+                              Correlate observed APK SDK symbols with documented API entries
   firmware ID [--data DIR] [--format md|json] [-o PATH]
                               Show a firmware profile, component model, and its
                               release-train SDK components
@@ -135,6 +139,21 @@ rows are accepted by the model or the SQLite `CHECK` constraints. Train-to-train
 comparison reports component deltas, entries only in one train, status/detail changes,
 and explicit limitations. No SDK binaries or headers were inspected. See
 [`docs/SDK_REGISTRY.md`](docs/SDK_REGISTRY.md).
+
+## SDK usage correlation
+
+`questlegacy sdk-usage APK` matches SDK-family symbols observed by the static
+analyzer against documented registry API entries by exact symbol equality. Each
+match records where the symbol was seen (`dex_string`, `dex_method_reference`,
+`dex_type_reference`, `elf_symbol`) and keeps the registry row's status,
+confidence, source, and release-train scope. Symbols present in the artifact but
+absent from the registry are reported as registry-gap candidates.
+
+The report deliberately does not infer an SDK generation or version from symbol
+presence, does not claim linkage or runtime use, and writes nothing to the
+evidence database or compatibility matrices. Registry entries with no observed
+symbol are listed as unobserved with an explicit non-absence limitation. See
+[`docs/SDK_USAGE.md`](docs/SDK_USAGE.md).
 
 ## Protocol schemas
 
@@ -247,7 +266,7 @@ src/questlegacy/
   database/      migrations, models, repository, seed loader
   protocols/     message types, request/response models, schema catalog, traces, reports, redaction
   apk/           container, AXML/manifest, DEX, ELF, engine, SDK/endpoint detectors, reports
-  sdk/           release-train registry models, loader, comparison, renderers
+  sdk/           release-train registry models, loader, comparison, usage correlation, renderers
   compatibility/ firmware/application matrices, component model, diagnostics, reports
   adapters/      layer interfaces, probe models, synthetic scenarios, mock adapters, catalog
   testing/       synthetic AXML/DEX/ELF/APK builders and fixture validation
@@ -266,6 +285,7 @@ docs/
   EVIDENCE_MODEL.md
   APK_ANALYZER.md
   SDK_REGISTRY.md
+  SDK_USAGE.md
   PROTOCOL_SCHEMAS.md
   COMPATIBILITY_MATRICES.md
   ADAPTER_INTERFACES.md
