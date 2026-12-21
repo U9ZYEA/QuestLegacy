@@ -21,6 +21,7 @@ confirmed result.
 | 6 | Future layer adapter interfaces and synthetic mock adapters | Complete — [`docs/ADAPTER_INTERFACES.md`](docs/ADAPTER_INTERFACES.md) |
 | 7 | APK-to-registry SDK usage correlation (exact symbol evidence, no version inference) | Complete — [`docs/SDK_USAGE.md`](docs/SDK_USAGE.md) |
 | 8 | Quest 1 fit triage (static install/SDK gates and server surface) | Complete — [`docs/QUEST1_FIT.md`](docs/QUEST1_FIT.md) |
+| 9 | Modern Quest social-title survey (live APKs, backend architecture, server feasibility) | Complete — [`docs/MODERN_QUEST_SERVER_FEASIBILITY.md`](docs/MODERN_QUEST_SERVER_FEASIBILITY.md) |
 
 ## Requirements
 
@@ -308,6 +309,7 @@ docs/
   COMPATIBILITY_MATRICES.md
   QUEST1_FIT.md
   ADAPTER_INTERFACES.md
+  MODERN_QUEST_SERVER_FEASIBILITY.md
 ```
 
 ## Testing and linting
